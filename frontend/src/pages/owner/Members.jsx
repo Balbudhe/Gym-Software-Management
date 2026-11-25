@@ -14,6 +14,7 @@ import AuthImage from '../../components/common/AuthImage';
 import ImageLightbox from '../../components/common/ImageLightbox';
 import { statusBadge } from '../../components/common/Badge';
 import MemberRowActions from '../../components/members/MemberRowActions';
+import EditMemberModal from '../../components/members/EditMemberModal';
 import MobileCard, { MobileCardActions, MobileCardHeader, MobileCardMeta } from '../../components/mobile/MobileCard';
 import { formatDate, initials, cn } from '../../utils/format';
 import { trainerOptionLabel } from '../../utils/batches';
@@ -36,6 +37,7 @@ export default function OwnerMembers() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [assigning, setAssigning] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [assignedTrainerId, setAssignedTrainerId] = useState('');
   const [lightbox, setLightbox] = useState(null);
   const [kpi, setKpi] = useState({ activeMembers: 0, expiringSoon: 0, expired: 0 });
@@ -49,12 +51,16 @@ export default function OwnerMembers() {
     from: '',
     to: '',
   });
-  const search = useDebounce(filters.search);
+  const search = useDebounce(filters.search.trim());
 
   useEffect(() => {
     setFilters((f) => ({ ...f, status: preset.status, expiringDays: preset.expiringDays || f.expiringDays }));
     setPage(1);
   }, [preset.status, preset.expiringDays]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, filters.createdByTrainerId, filters.assignedTrainerId, filters.status, filters.expiringDays, filters.expiredSince, filters.from, filters.to, selectedBranch]);
 
   useEffect(() => {
     api.get('/trainers', { params: { limit: 100 } }).then(({ data }) => setTrainers(data.items || []));
@@ -68,7 +74,8 @@ export default function OwnerMembers() {
   }, [selectedBranch]);
 
   const params = useMemo(() => {
-    const p = { page, limit: 20, search };
+    const p = { page, limit: 20 };
+    if (search) p.search = search;
     if (filters.createdByTrainerId) p.createdByTrainerId = filters.createdByTrainerId;
     if (filters.assignedTrainerId) p.assignedTrainerId = filters.assignedTrainerId;
     if (filters.status) p.status = filters.status;
@@ -103,6 +110,10 @@ export default function OwnerMembers() {
   const openAssign = (member) => {
     setAssigning(member);
     setAssignedTrainerId(member.assignedTrainerId?._id || '');
+  };
+
+  const openEdit = (member) => {
+    setEditing(member);
   };
 
   return (
@@ -152,7 +163,13 @@ export default function OwnerMembers() {
 
       <FilterBar>
         <FilterField label="Search">
-          <input value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder="Name, phone, ID" />
+          <input
+            value={filters.search}
+            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+            placeholder="Name, mobile, email, or member ID"
+            inputMode="search"
+            autoComplete="off"
+          />
         </FilterField>
         <FilterField label="Added By Trainer">
           <select value={filters.createdByTrainerId} onChange={(e) => setFilters({ ...filters, createdByTrainerId: e.target.value })}>
@@ -236,6 +253,7 @@ export default function OwnerMembers() {
                 <MobileCardMeta
                   items={[
                     { label: 'Branch', value: r.branchId?.name },
+                    { label: 'Email', value: r.email || '—' },
                     { label: 'Plan', value: r.membershipId?.membershipPlanId?.name },
                     { label: 'Trainer', value: r.assignedTrainerId?.name || '—' },
                     { label: 'Expiry', value: formatDate(r.expiryDate) },
@@ -245,6 +263,7 @@ export default function OwnerMembers() {
                   <MemberRowActions
                     member={r}
                     compact
+                    onEdit={openEdit}
                     onAssign={openAssign}
                     onChanged={reloadMembers}
                   />
@@ -283,6 +302,7 @@ export default function OwnerMembers() {
               { key: 'name', header: 'Member' },
               { key: 'branch', header: 'Branch', render: (r) => r.branchId?.name },
               { key: 'phone', header: 'Phone' },
+              { key: 'email', header: 'Email', render: (r) => r.email || '—' },
               { key: 'added', header: 'Added By', render: (r) => r.createdByTrainerId?.name || 'Owner' },
               { key: 'assigned', header: 'Assigned Trainer', render: (r) => r.assignedTrainerId?.name || '—' },
               { key: 'plan', header: 'Membership', render: (r) => r.membershipId?.membershipPlanId?.name || '—' },
@@ -298,6 +318,7 @@ export default function OwnerMembers() {
                 render: (r) => (
                   <MemberRowActions
                     member={r}
+                    onEdit={openEdit}
                     onAssign={openAssign}
                     onChanged={reloadMembers}
                   />
@@ -306,6 +327,16 @@ export default function OwnerMembers() {
             ]}
           />
           <Pagination pagination={pagination} onPage={setPage} />
+          <EditMemberModal
+            open={!!editing}
+            member={editing}
+            allowAssignTrainer
+            onClose={() => setEditing(null)}
+            onSaved={async () => {
+              setEditing(null);
+              await reloadMembers();
+            }}
+          />
           <Modal open={!!assigning} title="Assign trainer" onClose={() => setAssigning(null)}>
             <p className="mb-3 text-sm text-[var(--text-primary)]">
               {assigning?.name} · {assigning?.branchId?.name}

@@ -13,7 +13,7 @@ const {
 // Usage:
 //   node scripts/sendTestReminders.js <phone> --email=you@gym.com
 //   node scripts/sendTestReminders.js <phone> [kinds] [name] [--channel=email|sms|both] [--email=you@gym.com]
-const DEFAULT_KINDS = ['before_3', 'before_2', 'on_expiry'];
+const DEFAULT_KINDS = ['before_3', 'before_2', 'before_1', 'on_expiry'];
 const GAP_MS = Number(process.env.TEST_REMINDER_GAP_MS || 5000);
 const CHANNELS = ['email', 'sms', 'both'];
 

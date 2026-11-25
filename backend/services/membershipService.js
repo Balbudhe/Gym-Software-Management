@@ -1,4 +1,4 @@
-const { startOfDay, addDays, addDuration } = require('../utils/dates');
+const { startOfDay, startOfIstDay, addDays, addDuration } = require('../utils/dates');
 
 const computeMembershipStatus = (expiryDate) => {
   if (!expiryDate) return 'inactive';
@@ -57,9 +57,10 @@ const daysExpired = (expiryDate) => {
 
 const daysUntilExpiry = (expiryDate) => {
   if (!expiryDate) return null;
-  const today = startOfDay(new Date());
-  const expiry = startOfDay(expiryDate);
-  return Math.ceil((expiry - today) / 86400000);
+  // Use IST calendar days so reminder offsets match REMINDER_HOUR_IST scheduling.
+  const today = startOfIstDay(new Date());
+  const expiry = startOfIstDay(expiryDate);
+  return Math.round((expiry - today) / 86400000);
 };
 
 module.exports = {

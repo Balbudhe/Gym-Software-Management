@@ -127,14 +127,34 @@ const buildMemberQuery = (req) => {
   const and = [];
   if (req.query.search) {
     const term = String(req.query.search).trim();
-    and.push({
-      OR: [
-        { name: { contains: term, mode: 'insensitive' } },
-        { phone: { contains: term, mode: 'insensitive' } },
-        { email: { contains: term, mode: 'insensitive' } },
-        { memberCode: { contains: term, mode: 'insensitive' } },
-      ],
-    });
+    const emailTerm = term.toLowerCase();
+    const phoneDigits = toLocalMobile(term);
+    const or = [
+      { name: { contains: term, mode: 'insensitive' } },
+      { email: { contains: emailTerm, mode: 'insensitive' } },
+      { memberCode: { contains: term, mode: 'insensitive' } },
+      { phone: { contains: term, mode: 'insensitive' } },
+    ];
+
+    // Match mobiles even when stored with +91 / spaces / dashes.
+    if (phoneDigits.length >= 5) {
+      or.push({ phone: { contains: phoneDigits } });
+      if (phoneDigits.length >= 10) {
+        or.push({ phone: { contains: phoneDigits.slice(-10) } });
+      }
+    }
+
+    // Multi-word names: require every word (e.g. "rahul sharma").
+    const nameWords = term.split(/\s+/).filter((w) => w.length >= 2);
+    if (nameWords.length > 1) {
+      or.push({
+        AND: nameWords.map((word) => ({
+          name: { contains: word, mode: 'insensitive' },
+        })),
+      });
+    }
+
+    and.push({ OR: or });
   }
   if (req.query.healthIssue) {
     if (req.query.healthIssue === 'has') {

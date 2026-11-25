@@ -276,7 +276,7 @@ export default function MyMembers({ status = '' }) {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, phone, or member ID"
+              placeholder="Search by name, mobile, email, or member ID"
               className="w-full border-0 bg-slate-50 py-2.5 pl-10 pr-3 shadow-none focus:ring-brand-500/20"
             />
           </label>

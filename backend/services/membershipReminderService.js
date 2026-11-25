@@ -23,7 +23,13 @@ const resolveReminderKind = (expiryDate) => {
 };
 
 const alreadySent = (member, kind, key) =>
-  (member.reminderLog || []).some((entry) => entry.kind === kind && entry.expiryKey === key);
+  (member.reminderLog || []).some(
+    (entry) =>
+      entry.kind === kind &&
+      entry.expiryKey === key &&
+      // Only treat as sent when at least one channel succeeded (allows auto retry).
+      (entry.emailSent || entry.smsSent || entry.whatsappSent)
+  );
 
 const sendMembershipReminder = async ({
   member,
@@ -115,9 +121,13 @@ const sendMembershipReminder = async ({
     problems.push('Member has no phone');
   }
 
-  if (force && !emailSent && !smsSent) {
+  if (!emailSent && !smsSent) {
     const error = new Error(problems.join(' · ') || 'Could not send reminder');
     error.status = 503;
+    // Auto job should retry next run; do not write a failed log entry.
+    if (!force) {
+      error.retryable = true;
+    }
     throw error;
   }
 

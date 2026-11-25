@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, UserCheck, UserCog, UserX } from 'lucide-react';
+import { Bell, Pencil, UserCheck, UserCog, UserX } from 'lucide-react';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { canSendMembershipReminder } from '../../utils/membershipReminder';
@@ -11,6 +11,8 @@ const baseBtn =
 const variants = {
   reminder:
     'border-amber-500/25 bg-amber-500/10 text-amber-800 hover:border-amber-500/40 hover:bg-amber-500/15 dark:text-amber-200',
+  edit:
+    'border-[var(--surface-border)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-zinc-400/50 hover:bg-[var(--surface-hover)]',
   assign:
     'border-brand-500/25 bg-brand-500/10 text-brand-700 hover:border-brand-500/40 hover:bg-brand-500/15 dark:text-brand-300',
   activate:
@@ -23,6 +25,7 @@ export default function MemberRowActions({
   member,
   onChanged,
   onAssign,
+  onEdit,
   className,
   compact = false,
 }) {
@@ -96,6 +99,21 @@ export default function MemberRowActions({
         >
           <Bell size={13} strokeWidth={2.25} className="shrink-0" />
           <span>{sending ? 'Sending…' : 'Remind'}</span>
+        </button>
+      ) : null}
+
+      {onEdit ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event?.stopPropagation?.();
+            onEdit(member);
+          }}
+          className={cn(baseBtn, variants.edit, compact && 'min-h-10 flex-1 justify-center px-3')}
+          title="Edit member"
+        >
+          <Pencil size={13} strokeWidth={2.25} className="shrink-0" />
+          <span>Edit</span>
         </button>
       ) : null}
 

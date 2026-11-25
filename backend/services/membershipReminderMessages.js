@@ -1,8 +1,9 @@
-const { startOfDay } = require('../utils/dates');
+const { startOfIstDay } = require('../utils/dates');
 
 const REMINDER_KINDS = {
   before_3: 3,
   before_2: 2,
+  before_1: 1,
   on_expiry: 0,
   after_1: -1,
   after_2: -2,
@@ -17,7 +18,7 @@ const formatExpiry = (value) =>
       })
     : '—';
 
-const expiryKey = (expiryDate) => startOfDay(expiryDate).toISOString();
+const expiryKey = (expiryDate) => startOfIstDay(expiryDate).toISOString();
 
 const buildReminderContent = (kind, { name, gymName, expiryDate }) => {
   const memberName = name || 'Member';
@@ -31,6 +32,10 @@ const buildReminderContent = (kind, { name, gymName, expiryDate }) => {
   if (kind === 'before_2') {
     const text = `Hi ${memberName}, your ${gym} membership expires in 2 days on ${date}. Kindly renew soon to continue using the gym without a break.`;
     return { subject: `Your ${gym} membership expires in 2 days`, text };
+  }
+  if (kind === 'before_1') {
+    const text = `Hi ${memberName}, your ${gym} membership expires tomorrow (${date}). Please renew today so your gym access continues without interruption.`;
+    return { subject: `Your ${gym} membership expires tomorrow`, text };
   }
   if (kind === 'on_expiry') {
     const text = `Hi ${memberName}, your ${gym} membership expires today (${date}). Please renew today to keep your gym access.`;
