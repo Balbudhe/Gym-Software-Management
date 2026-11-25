@@ -9,21 +9,21 @@ export default function MobileMoreSheet({ open, title = 'More', links = [], onCl
     <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true">
       <button
         type="button"
-        className="absolute inset-0 bg-slate-950/45 backdrop-blur-[1px]"
+        className="absolute inset-0 bg-zinc-950/45 backdrop-blur-[1px] dark:bg-black/60"
         aria-label="Close menu"
         onClick={onClose}
       />
-      <div className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-fade-up">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))]">
+      <div className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-hidden rounded-t-3xl bg-[var(--surface-card)] shadow-2xl animate-fade-up dark:shadow-black/40">
+        <div className="flex items-center justify-between border-b border-[var(--surface-border)] px-5 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))]">
           <div>
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200 lg:hidden" />
-            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-            <p className="text-xs text-slate-500">Quick links for the gym console</p>
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-200 lg:hidden dark:bg-white/15" />
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
+            <p className="text-xs text-[var(--text-muted)]">Quick links for the gym console</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-slate-200 p-2 text-slate-500"
+            className="rounded-full border border-[var(--surface-border)] p-2 text-[var(--text-muted)]"
             aria-label="Close"
           >
             <X size={16} />
@@ -41,9 +41,9 @@ export default function MobileMoreSheet({ open, title = 'More', links = [], onCl
                     haptic(10);
                     onClose?.();
                   }}
-                  className="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-slate-800 transition active:bg-slate-100"
+                  className="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-[var(--text-primary)] transition active:bg-[var(--surface-hover)]"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--text-primary)] dark:text-brand-400">
                     <Icon size={18} />
                   </span>
                   {link.label}

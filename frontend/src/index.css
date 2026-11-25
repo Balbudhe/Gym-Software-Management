@@ -6,6 +6,40 @@
   color-scheme: light;
   --app-header-offset: env(safe-area-inset-top);
   --app-bottom-nav: 4.25rem;
+  --surface-bg: #fafafa;
+  --surface-card: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-hover: #f4f4f5;
+  --surface-border: rgb(228 228 231);
+  --surface-muted: #f4f4f5;
+  --text-primary: #000000;
+  --text-muted: #000000;
+  --accent: #8b5cf6;
+  --accent-fg: #ffffff;
+  --ring: rgba(139, 92, 246, 0.25);
+  --app-glow:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(251, 113, 133, 0.12), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 90% 0%, rgba(251, 146, 60, 0.1), transparent 45%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(96, 165, 250, 0.08), transparent 50%);
+}
+
+.dark {
+  color-scheme: dark;
+  --surface-bg: #09090b;
+  --surface-card: #121216;
+  --surface-elevated: #1c1c22;
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --surface-border: rgba(255, 255, 255, 0.08);
+  --surface-muted: #18181b;
+  --text-primary: #fafafa;
+  --text-muted: #a1a1aa;
+  --accent: #8b5cf6;
+  --accent-fg: #ffffff;
+  --ring: rgba(139, 92, 246, 0.3);
+  --app-glow:
+    radial-gradient(ellipse 80% 50% at 15% -5%, rgba(244, 114, 182, 0.14), transparent 55%),
+    radial-gradient(ellipse 55% 40% at 95% 5%, rgba(251, 146, 60, 0.1), transparent 50%),
+    radial-gradient(ellipse 50% 45% at 40% 110%, rgba(99, 102, 241, 0.12), transparent 55%);
 }
 
 html,
@@ -20,7 +54,9 @@ body {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
-  background: #f8fafc;
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  font-family: GeistSans, 'GeistSans Fallback', ui-sans-serif, system-ui, sans-serif;
 }
 
 body.standalone-app {
@@ -33,9 +69,18 @@ body.standalone-app select {
   user-select: text;
 }
 
+/* App shell marker — theme comes from html.dark / :root */
+.theme-premium {
+  background: var(--surface-bg);
+  color: var(--text-primary);
+}
+
 .app-shell {
   padding-top: env(safe-area-inset-top);
-  background: #f8fafc;
+  background-color: var(--surface-bg);
+  background-image: var(--app-glow);
+  background-attachment: fixed;
+  color: var(--text-primary);
 }
 
 .app-header {
@@ -53,18 +98,64 @@ body.standalone-app select {
   inset-inline: 0;
   bottom: 0;
   z-index: 50;
-  border-top: 1px solid rgb(226 232 240 / 0.95);
-  background: rgb(255 255 255 / 0.96);
+  border-top: 1px solid var(--surface-border);
+  background: color-mix(in srgb, var(--surface-card) 96%, transparent);
   backdrop-filter: blur(14px);
   box-shadow: 0 -8px 24px rgb(15 23 42 / 0.06);
+}
+
+.dark .mobile-bottom-nav {
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.35);
+}
+
+.page-card {
+  @apply rounded-2xl border p-5 shadow-sm;
+  border-color: var(--surface-border);
+  background: var(--surface-card);
 }
 
 input,
 select,
 textarea {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
-  font-size: 16px; /* prevent iOS zoom on focus */
+  @apply w-full rounded-xl border px-3 py-2.5 text-sm shadow-sm outline-none transition;
+  border-color: var(--surface-border);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  color-scheme: inherit;
+  font-size: 16px;
   min-height: 2.75rem;
+}
+
+/* Hide browser native password reveal so only our Eye control shows */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+
+select option,
+select optgroup {
+  background-color: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+.dark select,
+.dark select option,
+.dark select optgroup {
+  background-color: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 button:disabled {
@@ -72,7 +163,9 @@ button:disabled {
 }
 
 .table-wrap {
-  @apply -mx-1 overflow-x-auto rounded-xl border border-slate-200 bg-white sm:mx-0;
+  @apply -mx-1 overflow-x-auto rounded-xl border sm:mx-0;
+  border-color: var(--surface-border);
+  background: var(--surface-card);
 }
 
 table.data {
@@ -80,15 +173,20 @@ table.data {
 }
 
 table.data th {
-  @apply whitespace-nowrap border-b border-slate-100 bg-slate-50 px-3 py-3 font-medium text-slate-500 sm:px-4;
+  @apply whitespace-nowrap border-b px-3 py-3 font-medium sm:px-4;
+  border-color: var(--surface-border);
+  background: var(--surface-muted);
+  color: var(--text-muted);
 }
 
 table.data td {
-  @apply whitespace-nowrap border-b border-slate-100 px-3 py-3 text-slate-700 sm:px-4;
+  @apply whitespace-nowrap border-b px-3 py-3 sm:px-4;
+  border-color: var(--surface-border);
+  color: var(--text-primary);
 }
 
 table.data tr:hover td {
-  @apply bg-slate-50/80;
+  background: var(--surface-hover);
 }
 
 @media (max-width: 1023px) {
@@ -101,7 +199,11 @@ table.data tr:hover td {
     box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
   }
 
-  /* Comfortable tap targets on phones */
+  .dark .page-card,
+  .dark .rounded-2xl {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  }
+
   a,
   button {
     touch-action: manipulation;
@@ -118,4 +220,127 @@ table.data tr:hover td {
   .mobile-bottom-nav {
     padding-bottom: env(safe-area-inset-bottom);
   }
+}
+
+/*
+ * Light theme: all UI copy stays solid black (constant).
+ * Semantic colors (red/amber/green/brand) are left alone.
+ */
+html:not(.dark) {
+  color: #000000;
+}
+
+html:not(.dark) .text-slate-50,
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200,
+html:not(.dark) .text-slate-300,
+html:not(.dark) .text-slate-400,
+html:not(.dark) .text-slate-500,
+html:not(.dark) .text-slate-600,
+html:not(.dark) .text-slate-700,
+html:not(.dark) .text-slate-800,
+html:not(.dark) .text-slate-900,
+html:not(.dark) .text-zinc-50,
+html:not(.dark) .text-zinc-100,
+html:not(.dark) .text-zinc-200,
+html:not(.dark) .text-zinc-300,
+html:not(.dark) .text-zinc-400,
+html:not(.dark) .text-zinc-500,
+html:not(.dark) .text-zinc-600,
+html:not(.dark) .text-zinc-700,
+html:not(.dark) .text-zinc-800,
+html:not(.dark) .text-zinc-900,
+html:not(.dark) .text-gray-400,
+html:not(.dark) .text-gray-500,
+html:not(.dark) .text-gray-600,
+html:not(.dark) .text-gray-700,
+html:not(.dark) .text-gray-800,
+html:not(.dark) .text-gray-900,
+html:not(.dark) .text-\[var\(--text-muted\)\],
+html:not(.dark) .text-\[var\(--text-primary\)\] {
+  color: #000000 !important;
+}
+
+html:not(.dark) .placeholder\:text-slate-400::placeholder,
+html:not(.dark) .placeholder-slate-400::placeholder,
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: #000000 !important;
+  opacity: 1;
+}
+
+/*
+ * Theme bridge: pages still using light-only Tailwind utilities
+ * (bg-white, slate-50, etc.) follow html.dark / :root tokens.
+ */
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/90 {
+  background-color: var(--surface-card) !important;
+}
+
+.dark .bg-slate-50,
+.dark .bg-slate-50\/80,
+.dark .bg-slate-50\/70,
+.dark .bg-slate-50\/60,
+.dark .bg-slate-100,
+.dark .bg-zinc-50,
+.dark .bg-zinc-100,
+.dark .bg-zinc-200 {
+  background-color: var(--surface-muted) !important;
+}
+
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-200\/80,
+.dark .border-slate-200\/60,
+.dark .border-slate-300,
+.dark .border-zinc-200,
+.dark .border-zinc-300 {
+  border-color: var(--surface-border) !important;
+}
+
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--surface-border) !important;
+}
+
+.dark .text-slate-900,
+.dark .text-zinc-900 {
+  color: var(--text-primary) !important;
+}
+
+.dark .text-slate-800,
+.dark .text-slate-700,
+.dark .text-slate-600,
+.dark .text-zinc-800,
+.dark .text-zinc-700 {
+  color: color-mix(in srgb, var(--text-primary) 78%, var(--text-muted)) !important;
+}
+
+.dark .text-slate-500,
+.dark .text-slate-400,
+.dark .text-zinc-500,
+.dark .text-zinc-400 {
+  color: var(--text-muted) !important;
+}
+
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-white:hover,
+.dark .active\:bg-slate-100:active,
+.dark .active\:bg-amber-50\/50:active {
+  background-color: var(--surface-hover) !important;
+}
+
+.dark .placeholder\:text-slate-400::placeholder,
+.dark .placeholder-slate-400::placeholder {
+  color: var(--text-muted) !important;
+}
+
+/* Recharts / empty chart panels often inherit white */
+.dark .recharts-default-tooltip {
+  background: var(--surface-elevated) !important;
+  border-color: var(--surface-border) !important;
+  color: var(--text-primary) !important;
 }

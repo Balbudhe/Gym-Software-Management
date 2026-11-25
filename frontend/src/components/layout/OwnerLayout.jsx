@@ -23,7 +23,7 @@ function OwnerShell() {
   };
 
   return (
-    <div className="app-shell flex h-dvh overflow-hidden bg-slate-50">
+    <div className="theme-premium app-shell flex h-dvh overflow-hidden">
       <div className="hidden h-full shrink-0 lg:block">
         <Sidebar role="OWNER" />
       </div>

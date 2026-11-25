@@ -7,18 +7,23 @@ export default function Modal({ open, title, children, onClose, wide }) {
 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-end justify-center sm:items-center sm:p-4">
-      <button type="button" className="absolute inset-0 bg-slate-950/50" aria-label="Close" onClick={onClose} />
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/50 dark:bg-black/70"
+        aria-label="Close"
+        onClick={onClose}
+      />
       <div
         className={cn(
-          'relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl',
+          'relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--surface-border)] bg-[var(--surface-card)] text-[var(--text-primary)] shadow-2xl sm:max-h-[90vh] sm:rounded-2xl',
           wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'
         )}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="pr-3 text-base font-semibold text-slate-900 sm:text-lg">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--surface-border)] px-5 py-4">
+          <h2 className="pr-3 text-base font-semibold text-[var(--text-primary)] sm:text-lg">{title}</h2>
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-500"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--surface-border)] text-[var(--text-muted)]"
             onClick={onClose}
             aria-label="Close"
           >

@@ -16,13 +16,13 @@ function ShiftBanner() {
   if (!shift?.onShift) return null;
   if (shift.outsideGym) {
     return (
-      <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950">
+      <div className="border-b border-amber-300/80 bg-amber-50 px-4 py-2 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
         You are more than 200m from your check-in location. The gym owner has been notified by SMS.
       </div>
     );
   }
   return (
-    <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900">
+    <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
       Shift in progress. Stay within 200m of check-in. Check out before you leave — logout stays locked until then.
     </div>
   );
@@ -37,7 +37,7 @@ function TrainerShell() {
   };
 
   return (
-    <div className="app-shell flex h-dvh overflow-hidden bg-slate-50">
+    <div className="theme-premium app-shell flex h-dvh overflow-hidden">
       <div className="hidden h-full shrink-0 lg:block">
         <Sidebar role="TRAINER" />
       </div>

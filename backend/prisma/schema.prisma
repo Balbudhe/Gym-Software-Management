@@ -1,0 +1,411 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GymStatus {
+  active
+  inactive
+  suspended
+}
+
+enum BranchStatus {
+  active
+  inactive
+}
+
+enum UserRole {
+  OWNER
+  TRAINER
+}
+
+enum TrainerStatus {
+  active
+  inactive
+}
+
+enum MemberStatus {
+  active
+  expired
+  inactive
+}
+
+enum DurationUnit {
+  day
+  days
+  week
+  weeks
+  month
+  months
+  year
+  years
+}
+
+enum PlanStatus {
+  active
+  inactive
+}
+
+enum MembershipStatus {
+  active
+  expired
+  cancelled
+}
+
+enum PaymentMethod {
+  cash
+  online
+}
+
+enum AbsentReason {
+  no_check_in
+  no_check_out
+  short_hours
+}
+
+enum AttendanceStatus {
+  present
+  absent
+  late
+  in_progress
+  holiday
+}
+
+model Gym {
+  id              String    @id @default(cuid())
+  name            String
+  slug            String    @unique
+  ownerName       String
+  email           String    @unique
+  phone           String?
+  status          GymStatus @default(active)
+  paymentsEnabled Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  branches            Branch[]
+  users               User[]
+  trainers            Trainer[]
+  members             Member[]
+  membershipPlans     MembershipPlan[]
+  memberships         Membership[]
+  membershipPayments  MembershipPayment[]
+  trainerAttendances  TrainerAttendance[]
+  auditLogs           AuditLog[]
+  alertCampaigns      AlertCampaign[]
+
+  @@map("gyms")
+}
+
+model PlatformAdmin {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("platform_admins")
+}
+
+model Branch {
+  id         String       @id @default(cuid())
+  gymId      String
+  name       String
+  branchCode String
+  address    String?
+  city       String?
+  state      String?
+  pincode    String?
+  phone      String?
+  email      String?
+  status     BranchStatus @default(active)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  gym                Gym                 @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  users              User[]
+  trainers           Trainer[]
+  members            Member[]
+  memberships        Membership[]
+  membershipPayments MembershipPayment[]
+  trainerAttendances TrainerAttendance[]
+  auditLogs          AuditLog[]
+
+  @@unique([gymId, branchCode])
+  @@index([gymId])
+  @@map("branches")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  gymId     String
+  name      String
+  email     String
+  password  String
+  role      UserRole
+  branchId  String?
+  trainerId String?   @unique
+  isActive  Boolean   @default(true)
+  lastLogin DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  gym      Gym      @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  trainer  Trainer? @relation("UserTrainerLink", fields: [trainerId], references: [id], onDelete: SetNull)
+  asTrainer Trainer? @relation("TrainerOwnsUser")
+
+  recordedPayments MembershipPayment[]
+  auditLogs        AuditLog[]
+
+  @@unique([gymId, email])
+  @@index([gymId])
+  @@map("users")
+}
+
+model Trainer {
+  id             String        @id @default(cuid())
+  gymId          String
+  userId         String        @unique
+  branchId       String
+  name           String
+  email          String
+  phone          String?
+  profilePhoto   String?
+  specialization String?
+  experience     String?
+  joiningDate    DateTime      @default(now())
+  status         TrainerStatus @default(active)
+  batches        Json          @default("[]")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  gym    Gym    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  user   User   @relation("TrainerOwnsUser", fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  linkedUser User? @relation("UserTrainerLink")
+
+  createdMembers     Member[]            @relation("CreatedByTrainer")
+  assignedMembers    Member[]            @relation("AssignedTrainer")
+  memberships        Membership[]
+  membershipPayments MembershipPayment[]
+  attendances        TrainerAttendance[]
+
+  @@unique([gymId, email])
+  @@index([gymId])
+  @@index([branchId])
+  @@map("trainers")
+}
+
+model Member {
+  id                 String       @id @default(cuid())
+  gymId              String
+  memberCode         String
+  branchId           String
+  name               String
+  phone              String
+  email              String?
+  dateOfBirth        DateTime?
+  gender             String       @default("")
+  address            String?
+  emergencyContact   String?
+  profilePhoto       String?
+  createdByTrainerId String?
+  assignedTrainerId  String?
+  membershipId       String?      @unique
+  joiningDate        DateTime
+  expiryDate         DateTime
+  status             MemberStatus @default(active)
+  height             String?
+  weight             String?
+  fitnessGoal        String?
+  healthIssue        String
+  remarks            String?
+  reminderLog        Json         @default("[]")
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  gym               Gym          @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  branch            Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  createdByTrainer  Trainer?     @relation("CreatedByTrainer", fields: [createdByTrainerId], references: [id], onDelete: SetNull)
+  assignedTrainer   Trainer?     @relation("AssignedTrainer", fields: [assignedTrainerId], references: [id], onDelete: SetNull)
+  membership        Membership?  @relation("CurrentMembership", fields: [membershipId], references: [id], onDelete: SetNull)
+  memberships       Membership[] @relation("MemberMemberships")
+  payments          MembershipPayment[]
+
+  @@unique([gymId, memberCode])
+  @@index([gymId])
+  @@index([branchId])
+  @@index([createdByTrainerId])
+  @@index([assignedTrainerId])
+  @@index([expiryDate])
+  @@map("members")
+}
+
+model MembershipPlan {
+  id            String       @id @default(cuid())
+  gymId         String
+  name          String
+  durationValue Int
+  durationUnit  DurationUnit @default(month)
+  price         Float
+  description   String?
+  status        PlanStatus   @default(active)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  gym          Gym          @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  memberships  Membership[]
+
+  @@index([gymId])
+  @@map("membership_plans")
+}
+
+model Membership {
+  id                 String           @id @default(cuid())
+  gymId              String
+  memberId           String
+  branchId           String
+  membershipPlanId   String
+  startDate          DateTime
+  expiryDate         DateTime
+  status             MembershipStatus @default(active)
+  createdByTrainerId String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  gym               Gym            @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member            Member         @relation("MemberMemberships", fields: [memberId], references: [id], onDelete: Cascade)
+  branch            Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  membershipPlan    MembershipPlan @relation(fields: [membershipPlanId], references: [id], onDelete: Restrict)
+  createdByTrainer  Trainer?       @relation(fields: [createdByTrainerId], references: [id], onDelete: SetNull)
+  currentOf         Member?        @relation("CurrentMembership")
+  payments          MembershipPayment[]
+
+  @@index([gymId])
+  @@index([memberId])
+  @@index([branchId])
+  @@index([expiryDate])
+  @@map("memberships")
+}
+
+model MembershipPayment {
+  id                 String        @id @default(cuid())
+  gymId              String
+  memberId           String
+  membershipId       String?
+  branchId           String
+  method             PaymentMethod
+  amount             Float
+  reference          String        @default("")
+  notes              String        @default("")
+  paidAt             DateTime      @default(now())
+  recordedByUserId   String?
+  recordedByRole     UserRole      @default(OWNER)
+  createdByTrainerId String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  gym              Gym         @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  member           Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  membership       Membership? @relation(fields: [membershipId], references: [id], onDelete: SetNull)
+  branch           Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  recordedByUser   User?       @relation(fields: [recordedByUserId], references: [id], onDelete: SetNull)
+  createdByTrainer Trainer?    @relation(fields: [createdByTrainerId], references: [id], onDelete: SetNull)
+
+  @@index([gymId])
+  @@index([branchId, paidAt])
+  @@index([memberId, paidAt])
+  @@index([method, paidAt])
+  @@map("membership_payments")
+}
+
+model TrainerAttendance {
+  id                 String            @id @default(cuid())
+  gymId              String
+  branchId           String
+  trainerId          String
+  date               DateTime
+  checkInTime        DateTime?
+  checkInPhoto       String?
+  checkInLocation    Json?
+  checkOutTime       DateTime?
+  checkOutPhoto      String?
+  checkOutLocation   Json?
+  lastKnownLocation  Json?
+  lastLocationAt     DateTime?
+  outsideGym         Boolean           @default(false)
+  outsideAlertSentAt DateTime?
+  logoutAlertSentAt  DateTime?
+  batchName          String?
+  batchStartTime     String?
+  batchEndTime       String?
+  requiredMinutes    Int?
+  workedMinutes      Int?
+  lateCheckIn        Boolean           @default(false)
+  absentReason       AbsentReason?
+  status             AttendanceStatus  @default(present)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  gym     Gym     @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  trainer Trainer @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  @@unique([gymId, trainerId, date])
+  @@index([gymId])
+  @@index([branchId, date])
+  @@map("trainer_attendances")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  gymId       String
+  actorUserId String?
+  actorRole   String?
+  branchId    String?
+  action      String
+  entity      String
+  entityId    String?
+  meta        Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  gym       Gym     @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  actorUser User?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([gymId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model AlertCampaign {
+  id             String   @id @default(cuid())
+  gymId          String
+  title          String
+  templateKey    String
+  audienceKey    String
+  audienceLabel  String
+  messagePreview String
+  sentByUserId   String?
+  sentByName     String?
+  sentCount      Int      @default(0)
+  deliveredCount Int      @default(0)
+  failedCount    Int      @default(0)
+  recipients     Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@index([gymId])
+  @@index([createdAt])
+  @@map("alert_campaigns")
+}

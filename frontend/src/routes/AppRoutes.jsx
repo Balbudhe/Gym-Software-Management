@@ -20,6 +20,8 @@ import BranchDetail from '../pages/owner/BranchDetail';
 import Reports from '../pages/owner/Reports';
 import Settings from '../pages/owner/Settings';
 import OwnerPayments from '../pages/owner/Payments';
+import SendAlert from '../pages/owner/SendAlert';
+import SentAlerts from '../pages/owner/SentAlerts';
 import TrainerDashboard from '../pages/trainer/Dashboard';
 import MyMembers from '../pages/trainer/MyMembers';
 import TrainerNewAdmission from '../pages/trainer/NewAdmission';
@@ -63,6 +65,8 @@ export default function AppRoutes() {
         <Route path="reports/admissions" element={<Reports />} />
         <Route path="reports/trainers" element={<Reports />} />
         <Route path="reports/attendance" element={<Reports />} />
+        <Route path="alerts/send" element={<SendAlert />} />
+        <Route path="alerts/sent" element={<SentAlerts />} />
         <Route path="settings" element={<Settings />} />
       </Route>
 

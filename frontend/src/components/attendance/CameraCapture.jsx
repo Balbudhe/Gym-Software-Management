@@ -272,7 +272,7 @@ export default function CameraCapture({
         onClick={close}
       />
 
-      <div className="relative flex h-full w-full max-w-lg flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:rounded-3xl">
+      <div className="relative flex h-full w-full max-w-lg flex-col overflow-hidden bg-[var(--surface-card)] text-[var(--text-primary)] shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:rounded-3xl">
         <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
@@ -352,7 +352,7 @@ export default function CameraCapture({
           />
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 border-t border-[var(--surface-border)] bg-[var(--surface-card)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {!hasPreview ? (
             <div className="space-y-2">
               <div className="flex gap-2">

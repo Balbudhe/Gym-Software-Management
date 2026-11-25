@@ -1,8 +1,8 @@
 const asyncHandler = require('../utils/asyncHandler');
-const Gym = require('../models/platform/Gym');
+const { toApi } = require('../utils/serialize');
 
 const publicGym = (gym) => ({
-  id: gym._id,
+  id: gym.id || gym._id,
   name: gym.name,
   slug: gym.slug,
   ownerName: gym.ownerName,
@@ -17,53 +17,73 @@ exports.getSettings = asyncHandler(async (req, res) => {
 });
 
 exports.updateSettings = asyncHandler(async (req, res) => {
-  const GymModel = Gym();
-  const gym = await GymModel.findById(req.gym._id);
-  if (req.body.name) gym.name = req.body.name;
-  if (req.body.ownerName) gym.ownerName = req.body.ownerName;
-  if (req.body.phone) gym.phone = req.body.phone;
+  const data = {};
+  if (req.body.name) data.name = req.body.name;
+  if (req.body.ownerName) data.ownerName = req.body.ownerName;
+  if (req.body.phone) data.phone = req.body.phone;
   if (req.body.paymentsEnabled !== undefined) {
-    gym.paymentsEnabled = req.body.paymentsEnabled === true || req.body.paymentsEnabled === 'true';
+    data.paymentsEnabled = req.body.paymentsEnabled === true || req.body.paymentsEnabled === 'true';
   }
-  await gym.save();
+
+  const gym = await req.prisma.gym.update({
+    where: { id: req.gym.id },
+    data,
+  });
 
   if (req.body.ownerName) {
-    await req.models.User.findByIdAndUpdate(req.user.userId, { name: req.body.ownerName });
+    await req.prisma.user.update({
+      where: { id: req.user.userId },
+      data: { name: req.body.ownerName },
+    });
   }
 
+  req.gym = gym;
   res.json({ gym: publicGym(gym) });
 });
 
 exports.updateProfile = asyncHandler(async (req, res) => {
-  const user = await req.models.User.findById(req.user.userId);
-  if (req.body.name) user.name = req.body.name;
-  await user.save();
+  const user = await req.prisma.user.findFirst({
+    where: { id: req.user.userId, gymId: req.user.gymId },
+  });
+  if (!user) return res.status(404).json({ message: 'User not found' });
+
+  const userData = {};
+  if (req.body.name) userData.name = req.body.name;
+  const updatedUser = Object.keys(userData).length
+    ? await req.prisma.user.update({ where: { id: user.id }, data: userData })
+    : user;
 
   if (req.user.role === 'TRAINER' && req.user.trainerId) {
-    const trainer = await req.models.Trainer.findById(req.user.trainerId).populate('branchId', 'name');
-    if (req.body.name) trainer.name = req.body.name;
-    if (req.body.phone) trainer.phone = req.body.phone;
-    if (req.body.specialization) trainer.specialization = req.body.specialization;
-    await trainer.save();
+    const trainerData = {};
+    if (req.body.name) trainerData.name = req.body.name;
+    if (req.body.phone) trainerData.phone = req.body.phone;
+    if (req.body.specialization) trainerData.specialization = req.body.specialization;
+
+    const trainer = await req.prisma.trainer.update({
+      where: { id: req.user.trainerId },
+      data: trainerData,
+      include: { branch: { select: { id: true, name: true } } },
+    });
+
     return res.json({
       user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        branchId: user.branchId,
-        trainerId: user.trainerId,
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        branchId: updatedUser.branchId,
+        trainerId: updatedUser.trainerId,
       },
-      trainer,
+      trainer: toApi(trainer),
     });
   }
 
   res.json({
     user: {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
+      id: updatedUser.id,
+      name: updatedUser.name,
+      email: updatedUser.email,
+      role: updatedUser.role,
     },
   });
 });

@@ -13,13 +13,13 @@ const PasswordInput = forwardRef(function PasswordInput(
       <input
         ref={ref}
         type={visible ? 'text' : 'password'}
-        className={cn('w-full pr-10', className)}
+        className={cn('w-full pr-11', className)}
         {...props}
       />
       <button
         type="button"
         onClick={() => setVisible((open) => !open)}
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 transition hover:text-slate-700"
+        className="absolute inset-y-0 right-0 z-10 flex w-11 items-center justify-center text-slate-400 transition hover:text-slate-700"
         aria-label={visible ? 'Hide password' : 'Show password'}
         tabIndex={-1}
       >

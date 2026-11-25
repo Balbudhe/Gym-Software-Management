@@ -53,15 +53,30 @@ export default function AuthImage({ src, alt = '', className = '' }) {
   if (!src || failed) {
     return (
       <div
-        className={`flex items-center justify-center bg-slate-100 text-[10px] text-slate-400 ${className}`}
+        className={`flex shrink-0 items-center justify-center bg-[var(--surface-muted)] text-[10px] text-[var(--text-muted)] ${className}`}
         title={failed ? 'Photo unavailable' : undefined}
-      />
+        aria-hidden={!failed}
+      >
+        {failed ? '!' : null}
+      </div>
     );
   }
 
   if (!url) {
-    return <div className={`animate-pulse bg-slate-100 ${className}`} />;
+    return (
+      <div
+        className={`shrink-0 animate-pulse bg-[var(--surface-muted)] ${className}`}
+        aria-hidden
+      />
+    );
   }
 
-  return <img src={url} alt={alt} className={className} />;
+  return (
+    <img
+      src={url}
+      alt={alt}
+      className={`block shrink-0 object-cover ${className}`}
+      draggable={false}
+    />
+  );
 }

@@ -54,13 +54,13 @@ export default function InstallPrompt() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-[65] px-3 lg:bottom-4">
-      <div className="pointer-events-auto mx-auto flex max-w-lg items-start gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur">
-        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-brand-500">
+      <div className="pointer-events-auto mx-auto flex max-w-lg items-start gap-3 rounded-2xl border border-[var(--surface-border)] bg-[color-mix(in_srgb,var(--surface-card)_96%,transparent)] p-3 shadow-xl backdrop-blur">
+        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
           <Download size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">Install Gym app</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">Install Gym app</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-muted)]">
             {isIos && !deferred
               ? 'Tap Share, then Add to Home Screen for a full-screen app.'
               : 'Add to your home screen for a native-like experience.'}
@@ -70,25 +70,25 @@ export default function InstallPrompt() {
               <button
                 type="button"
                 onClick={install}
-                className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+                className="rounded-xl bg-brand-500 px-3 py-1.5 text-xs font-medium text-white"
               >
                 Install
               </button>
             ) : isIos ? (
-              <span className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">
+              <span className="inline-flex items-center gap-1 rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]">
                 <Share size={12} /> Share → Add to Home Screen
               </span>
             ) : null}
             <button
               type="button"
               onClick={dismiss}
-              className="rounded-xl px-3 py-1.5 text-xs font-medium text-slate-500"
+              className="rounded-xl px-3 py-1.5 text-xs font-medium text-[var(--text-muted)]"
             >
               Not now
             </button>
           </div>
         </div>
-        <button type="button" onClick={dismiss} className="rounded-full p-1 text-slate-400" aria-label="Dismiss">
+        <button type="button" onClick={dismiss} className="rounded-full p-1 text-[var(--text-muted)]" aria-label="Dismiss">
           <X size={14} />
         </button>
       </div>

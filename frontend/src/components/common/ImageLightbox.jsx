@@ -21,7 +21,7 @@ export default function ImageLightbox({ open, src, alt = 'Photo', onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[220] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -36,13 +36,13 @@ export default function ImageLightbox({ open, src, alt = 'Photo', onClose }) {
         <X size={20} />
       </button>
       <div
-        className="relative max-h-[90vh] max-w-[92vw] overflow-hidden rounded-2xl bg-slate-900/40 shadow-2xl"
+        className="relative flex max-h-[90vh] max-w-[92vw] items-center justify-center overflow-hidden rounded-2xl bg-slate-900/40 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <AuthImage
           src={src}
           alt={alt}
-          className="max-h-[90vh] max-w-[92vw] object-contain"
+          className="max-h-[90vh] max-w-[92vw] !object-contain"
         />
       </div>
     </div>

@@ -1,11 +1,7 @@
-const Gym = require('../models/platform/Gym');
-const { getGymConnection } = require('../config/databaseManager');
-const { registerGymModels } = require('../models/gym');
+const { getPrisma } = require('../config/prisma');
 const { startOfDay, addDays } = require('../utils/dates');
 const { daysUntilExpiry } = require('../services/membershipService');
-const {
-  REMINDER_KINDS,
-} = require('../services/membershipReminderMessages');
+const { REMINDER_KINDS } = require('../services/membershipReminderMessages');
 const { sendMembershipReminder } = require('../services/membershipReminderService');
 
 const kindForOffset = Object.fromEntries(
@@ -13,15 +9,17 @@ const kindForOffset = Object.fromEntries(
 );
 
 const processGym = async (gym) => {
-  const connection = await getGymConnection(gym._id);
-  const models = registerGymModels(connection);
+  const prisma = getPrisma();
   const today = startOfDay();
   const from = startOfDay(addDays(today, -2));
   const to = startOfDay(addDays(today, 3));
 
-  const members = await models.Member.find({
-    status: { $ne: 'inactive' },
-    expiryDate: { $gte: from, $lte: to },
+  const members = await prisma.member.findMany({
+    where: {
+      gymId: gym.id,
+      status: { not: 'inactive' },
+      expiryDate: { gte: from, lte: to },
+    },
   });
 
   let sent = 0;
@@ -38,6 +36,7 @@ const processGym = async (gym) => {
         gymName: gym.name,
         force: false,
         source: 'auto',
+        prisma,
       });
       if (result.skipped) continue;
       sent += 1;
@@ -52,8 +51,8 @@ const processGym = async (gym) => {
 };
 
 const runMembershipReminders = async () => {
-  const GymModel = Gym();
-  const gyms = await GymModel.find({ status: 'active' });
+  const prisma = getPrisma();
+  const gyms = await prisma.gym.findMany({ where: { status: 'active' } });
   let total = 0;
   for (const gym of gyms) {
     try {

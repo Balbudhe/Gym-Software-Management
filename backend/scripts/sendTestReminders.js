@@ -1,7 +1,5 @@
 require('dotenv').config();
-const mongoose = require('mongoose');
-const { connectPlatform } = require('../config/platformDatabase');
-const Gym = require('../models/platform/Gym');
+const { connectDb, disconnectDb, getPrisma } = require('../config/prisma');
 const { addDays, startOfDay } = require('../utils/dates');
 const { toLocalMobile } = require('../services/smsService');
 const { isTextbeeConfigured, sendTextbeeSms } = require('../services/textbeeService');
@@ -56,8 +54,9 @@ const run = async () => {
     throw new Error('TextBee is not configured. Set TEXTBEE_API_KEY in backend/.env');
   }
 
-  await connectPlatform();
-  const gym = await Gym().findOne({ status: 'active' }).lean();
+  await connectDb();
+  const prisma = getPrisma();
+  const gym = await prisma.gym.findFirst({ where: { status: 'active' } });
   const gymName = gym?.name || 'Your Gym';
   const memberName = args.name || 'Test Member';
 
@@ -88,4 +87,4 @@ run()
     console.error('Test reminders failed:', error.message);
     process.exitCode = 1;
   })
-  .finally(() => mongoose.disconnect().catch(() => {}));
+  .finally(() => disconnectDb().catch(() => {}));

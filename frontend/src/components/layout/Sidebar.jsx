@@ -9,52 +9,76 @@ import {
   BarChart3,
   Settings,
   ChevronDown,
+  Bell,
+  MessageSquare,
+  ClipboardList,
 } from 'lucide-react';
 import { useState } from 'react';
-import { cn } from '../../utils/format';
+import { useAuth } from '../../context/AuthContext';
+import { cn, initials } from '../../utils/format';
 
-const ownerNav = [
-  { to: '/owner/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+const ownerGroups = [
   {
-    label: 'Members',
-    icon: Users,
-    children: [
-      { to: '/owner/members', label: 'All Members' },
-      { to: '/owner/members/active', label: 'Active' },
-      { to: '/owner/members/expiring', label: 'Expiring Soon' },
-      { to: '/owner/members/expired', label: 'Expired' },
+    label: 'Gym',
+    items: [
+      { to: '/owner/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      {
+        label: 'Members',
+        icon: Users,
+        children: [
+          { to: '/owner/members', label: 'All Members' },
+          { to: '/owner/members/active', label: 'Active' },
+          { to: '/owner/members/expiring', label: 'Expiring Soon' },
+          { to: '/owner/members/expired', label: 'Expired' },
+        ],
+      },
+      { to: '/owner/admissions', label: 'Admissions', icon: UserPlus },
+      {
+        label: 'Memberships',
+        icon: CreditCard,
+        children: [
+          { to: '/owner/memberships/plans', label: 'Plans' },
+          { to: '/owner/payments', label: 'Payments' },
+        ],
+      },
+      { to: '/owner/branches', label: 'Branches', icon: Building2 },
+      {
+        label: 'Reports',
+        icon: BarChart3,
+        children: [
+          { to: '/owner/reports/members', label: 'Members' },
+          { to: '/owner/reports/admissions', label: 'Admissions' },
+          { to: '/owner/reports/trainers', label: 'Trainers' },
+          { to: '/owner/reports/attendance', label: 'Attendance' },
+        ],
+      },
     ],
   },
-  { to: '/owner/admissions', label: 'Admissions', icon: UserPlus },
   {
-    label: 'Trainers',
-    icon: Dumbbell,
-    children: [
-      { to: '/owner/trainers', label: 'All Trainers' },
-      { to: '/owner/trainers/attendance', label: 'Attendance' },
-      { to: '/owner/trainers/performance', label: 'Performance' },
+    label: 'Staff',
+    items: [
+      { to: '/owner/trainers/attendance', label: 'Attendance', icon: ClipboardList },
+      {
+        label: 'Trainers',
+        icon: Dumbbell,
+        children: [
+          { to: '/owner/trainers', label: 'All Trainers' },
+          { to: '/owner/trainers/performance', label: 'Performance' },
+        ],
+      },
     ],
   },
   {
-    label: 'Memberships',
-    icon: CreditCard,
-    children: [
-      { to: '/owner/memberships/plans', label: 'Plans' },
-      { to: '/owner/payments', label: 'Payments' },
+    label: 'Alerts',
+    items: [
+      { to: '/owner/alerts/send', label: 'Send alert', icon: Bell },
+      { to: '/owner/alerts/sent', label: 'Sent alerts', icon: MessageSquare },
     ],
   },
-  { to: '/owner/branches', label: 'Branches', icon: Building2 },
   {
-    label: 'Reports',
-    icon: BarChart3,
-    children: [
-      { to: '/owner/reports/members', label: 'Members' },
-      { to: '/owner/reports/admissions', label: 'Admissions' },
-      { to: '/owner/reports/trainers', label: 'Trainers' },
-      { to: '/owner/reports/attendance', label: 'Attendance' },
-    ],
+    label: 'Settings',
+    items: [{ to: '/owner/settings', label: 'Settings', icon: Settings }],
   },
-  { to: '/owner/settings', label: 'Settings', icon: Settings },
 ];
 
 const trainerNav = [
@@ -78,15 +102,18 @@ function Item({ to, label, icon: Icon, onClick }) {
   return (
     <NavLink
       to={to}
+      end={to.endsWith('/dashboard') || to.endsWith('/members') || to.endsWith('/trainers')}
       onClick={onClick}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-3 rounded-lg px-3 py-2 text-sm',
-          isActive ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
+          'flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition',
+          isActive
+            ? 'bg-zinc-900/5 text-zinc-900 dark:bg-white/8 dark:text-zinc-50'
+            : 'text-zinc-500 hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100'
         )
       }
     >
-      {Icon ? <Icon size={16} /> : <span className="w-4" />}
+      {Icon ? <Icon size={16} className="shrink-0 opacity-80" /> : <span className="w-4" />}
       {label}
     </NavLink>
   );
@@ -103,16 +130,16 @@ function Group({ item, onClick }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800/70 hover:text-white"
+        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm text-zinc-500 transition hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
       >
         <span className="flex items-center gap-3">
-          <Icon size={16} />
+          <Icon size={16} className="shrink-0 opacity-80" />
           {item.label}
         </span>
         <ChevronDown size={14} className={cn('transition', open && 'rotate-180')} />
       </button>
       {open ? (
-        <div className="ml-4 mt-1 space-y-1 border-l border-slate-800 pl-3">
+        <div className="ml-4 mt-1 space-y-1 border-l border-zinc-200 pl-3 dark:border-white/10">
           {item.children.map((child) => (
             <Item key={child.to} {...child} onClick={onClick} />
           ))}
@@ -122,22 +149,56 @@ function Group({ item, onClick }) {
   );
 }
 
-export default function Sidebar({ role, onNavigate }) {
-  const items = role === 'OWNER' ? ownerNav : trainerNav;
+function SectionLabel({ children }) {
   return (
-    <aside className="flex h-full w-64 flex-col bg-slate-900 text-white">
-      <div className="border-b border-slate-800 px-5 py-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Gym Management</p>
-        <p className="mt-1 text-lg font-semibold">SaaS Console</p>
+    <p className="mb-1.5 mt-4 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400 first:mt-0 dark:text-zinc-500">
+      {children}
+    </p>
+  );
+}
+
+export default function Sidebar({ role, onNavigate }) {
+  const { user } = useAuth();
+  const gymName = user?.gymName || 'Gym';
+  const mark = initials(gymName);
+
+  return (
+    <aside className="flex h-full w-64 flex-col border-r border-[var(--surface-border)] bg-[var(--surface-card)]/80 backdrop-blur-sm">
+      <div className="flex items-center gap-3 border-b border-[var(--surface-border)] px-4 py-4">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-sm font-bold text-white shadow-sm">
+          {mark}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            {gymName}
+          </p>
+          <p className="text-xs text-[var(--text-muted)]">Gym CRM</p>
+        </div>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-        {items.map((item) =>
-          item.children ? (
-            <Group key={item.label} item={item} onClick={onNavigate} />
-          ) : (
-            <Item key={item.to} {...item} onClick={onNavigate} />
-          )
-        )}
+
+      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
+        {role === 'OWNER'
+          ? ownerGroups.map((group) => (
+              <div key={group.label}>
+                <SectionLabel>{group.label}</SectionLabel>
+                <div className="space-y-0.5">
+                  {group.items.map((item) =>
+                    item.children ? (
+                      <Group key={item.label} item={item} onClick={onNavigate} />
+                    ) : (
+                      <Item key={item.to + item.label} {...item} onClick={onNavigate} />
+                    )
+                  )}
+                </div>
+              </div>
+            ))
+          : trainerNav.map((item) =>
+              item.children ? (
+                <Group key={item.label} item={item} onClick={onNavigate} />
+              ) : (
+                <Item key={item.to} {...item} onClick={onNavigate} />
+              )
+            )}
       </nav>
     </aside>
   );

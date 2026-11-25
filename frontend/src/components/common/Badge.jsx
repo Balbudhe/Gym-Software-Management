@@ -2,11 +2,12 @@ import { cn } from '../../utils/format';
 
 export default function Badge({ children, tone = 'slate' }) {
   const tones = {
-    slate: 'bg-slate-100 text-slate-700',
-    green: 'bg-emerald-50 text-emerald-700',
-    amber: 'bg-amber-50 text-amber-700',
-    red: 'bg-red-50 text-red-700',
-    blue: 'bg-sky-50 text-sky-700',
+    slate: 'bg-zinc-100 text-zinc-700 dark:bg-white/10 dark:text-zinc-300',
+    green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
+    amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+    red: 'bg-red-50 text-red-700 dark:bg-rose-500/15 dark:text-rose-400',
+    blue: 'bg-sky-50 text-sky-700 dark:bg-brand-500/15 dark:text-brand-400',
+    purple: 'bg-violet-50 text-violet-700 dark:bg-brand-500/15 dark:text-brand-400',
   };
   return (
     <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium', tones[tone] || tones.slate)}>

@@ -9,7 +9,6 @@ import {
   Lock,
   LogIn,
   LogOut,
-  MapPin,
   Navigation,
   RefreshCw,
   Timer,
@@ -19,9 +18,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useTrainerShift } from '../../context/TrainerShiftContext';
 import CameraCapture from '../../components/attendance/CameraCapture';
+import AttendanceWeekTable from '../../components/attendance/AttendanceWeekTable';
 import Skeleton from '../../components/common/Skeleton';
-import Badge, { statusBadge } from '../../components/common/Badge';
-import AuthImage from '../../components/common/AuthImage';
+import { statusBadge } from '../../components/common/Badge';
 import { cn } from '../../utils/format';
 import { dateToHhmm, formatBatchRange, formatTime12 } from '../../utils/batches';
 import { getPrecisePosition } from '../../utils/geolocation';
@@ -157,35 +156,6 @@ function LiveShiftMeter({ checkInTime, requiredMinutes }) {
   );
 }
 
-function PunchCell({ time, photo, location, alt }) {
-  if (!time) return <span className="text-slate-400">—</span>;
-  return (
-    <div className="flex items-center gap-2.5">
-      {photo ? (
-        <AuthImage
-          src={photo}
-          alt={alt}
-          className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-slate-200"
-        />
-      ) : null}
-      <div className="min-w-0">
-        <p className="whitespace-nowrap font-medium text-slate-900">{time}</p>
-        {location?.lat != null ? (
-          <a
-            href={`https://maps.google.com/?q=${location.lat},${location.lng}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-brand-700"
-          >
-            <MapPin size={11} />
-            GPS
-          </a>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 function MobilePunchCard({
   type,
   state,
@@ -295,13 +265,6 @@ const remarkFor = (record) => {
   if (record.lateCheckIn || record.status === 'late') return 'Late check-in';
   return null;
 };
-
-function StatusCell({ row }) {
-  if (row.kind === 'upcoming') return <Badge tone="slate">Upcoming</Badge>;
-  if (row.kind === 'pending') return <Badge tone="amber">Not checked in</Badge>;
-  if (row.kind === 'none') return <span className="text-slate-400">—</span>;
-  return statusBadge(row.status);
-}
 
 export default function TrainerAttendancePage() {
   const { user } = useAuth();
@@ -551,7 +514,7 @@ export default function TrainerAttendancePage() {
       : 'Camera + GPS required';
 
   const navButton =
-    'inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-40';
+    'inline-flex items-center gap-1 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-elevated)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--surface-hover)] disabled:opacity-40';
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
@@ -663,14 +626,14 @@ export default function TrainerAttendancePage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-sm sm:rounded-2xl">
-        <div className="space-y-3 border-b border-slate-100 px-4 py-4 sm:px-5 sm:py-5">
+      <section className="overflow-hidden rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] shadow-sm sm:rounded-2xl">
+        <div className="space-y-3 border-b border-[var(--surface-border)] px-4 py-4 sm:px-5 sm:py-5">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-[var(--text-primary)]">
               <CalendarDays size={18} className="text-brand-600" />
               Weekly attendance
             </h2>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Policy: {batchPolicy}</p>
+            <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">Policy: {batchPolicy}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -678,7 +641,7 @@ export default function TrainerAttendancePage() {
               <ChevronLeft size={15} />
               Prev
             </button>
-            <span className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700 sm:text-sm">
+            <span className="rounded-xl bg-[var(--surface-muted)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] sm:text-sm">
               W{weekNumber} · {weekRangeLabel}
             </span>
             <button
@@ -694,7 +657,7 @@ export default function TrainerAttendancePage() {
               <button
                 type="button"
                 onClick={() => setWeekStart(currentWeekStart)}
-                className="text-xs font-medium text-brand-700"
+                className="text-xs font-semibold text-brand-700 dark:text-brand-300"
               >
                 This week
               </button>
@@ -709,7 +672,7 @@ export default function TrainerAttendancePage() {
             <button type="button" className={navButton} onClick={() => goToMonth(-1)}>
               Prev month
             </button>
-            <span className="px-2 text-sm font-medium text-slate-700">{monthLabel(monthKey)}</span>
+            <span className="px-2 text-sm font-semibold text-[var(--text-primary)]">{monthLabel(monthKey)}</span>
             <button
               type="button"
               className={navButton}
@@ -721,115 +684,7 @@ export default function TrainerAttendancePage() {
           </div>
         </div>
 
-        {/* Mobile week cards */}
-        <div className={cn('space-y-2 p-3 lg:hidden', weekLoading && 'opacity-60')}>
-          {weekRows.map((row) => {
-            const r = row.record;
-            const hours = r
-              ? r.status === 'in_progress'
-                ? 'On shift'
-                : r.workedLabel || r.workingHours || '—'
-              : '—';
-            return (
-              <div
-                key={row.ymd}
-                className={cn(
-                  'rounded-2xl border border-slate-100 bg-slate-50/70 p-3',
-                  row.isToday && 'border-emerald-200 bg-emerald-50/50'
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">
-                      {labelFor(row.ymd, { weekday: 'short', day: 'numeric', month: 'short' })}
-                      {row.isToday ? (
-                        <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700">
-                          Today
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">{row.remark || '—'}</p>
-                  </div>
-                  <StatusCell row={row} />
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <p className="text-slate-400">In</p>
-                    <p className="font-medium text-slate-800">{r?.checkInLabel || '—'}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Out</p>
-                    <p className="font-medium text-slate-800">{r?.checkOutLabel || '—'}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-400">Hours</p>
-                    <p className="font-medium text-slate-800">{hours}</p>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Desktop table */}
-        <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs font-semibold text-slate-500">
-                <th className="px-5 py-3">Date</th>
-                <th className="px-5 py-3">Day</th>
-                <th className="px-5 py-3">Check In</th>
-                <th className="px-5 py-3">Check Out</th>
-                <th className="px-5 py-3">Hours</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Remarks</th>
-              </tr>
-            </thead>
-            <tbody className={cn('divide-y divide-slate-100', weekLoading && 'opacity-60')}>
-              {weekRows.map((row) => {
-                const r = row.record;
-                const hours = r
-                  ? r.status === 'in_progress'
-                    ? 'On shift'
-                    : r.workedLabel || r.workingHours || '—'
-                  : '—';
-                return (
-                  <tr key={row.ymd} className={cn(row.isToday && 'bg-emerald-50/40')}>
-                    <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-900">
-                      {labelFor(row.ymd, { day: '2-digit', month: 'short', year: 'numeric' })}
-                    </td>
-                    <td className={cn('px-5 py-3.5', row.sunday ? 'text-slate-400' : 'text-slate-600')}>
-                      {labelFor(row.ymd, { weekday: 'long' })}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <PunchCell
-                        time={r?.checkInLabel}
-                        photo={r?.checkInPhoto}
-                        location={r?.checkInLocation}
-                        alt="Check-in selfie"
-                      />
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <PunchCell
-                        time={r?.checkOutLabel}
-                        photo={r?.checkOutPhoto}
-                        location={r?.checkOutLocation}
-                        alt="Check-out selfie"
-                      />
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-slate-700">{hours}</td>
-                    <td className="px-5 py-3.5">
-                      <StatusCell row={row} />
-                    </td>
-                    <td className={cn('px-5 py-3.5 text-xs', row.status === 'absent' ? 'text-rose-600' : 'text-slate-500')}>
-                      {row.remark || '—'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <AttendanceWeekTable rows={weekRows} labelFor={labelFor} loading={weekLoading} />
       </section>
 
       <CameraCapture

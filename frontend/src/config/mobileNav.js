@@ -9,6 +9,8 @@ import {
   Settings,
   ClipboardCheck,
   MoreHorizontal,
+  Bell,
+  MessageSquare,
 } from 'lucide-react';
 
 export const ownerPrimaryTabs = [
@@ -26,6 +28,8 @@ export const ownerMoreLinks = [
   { to: '/owner/trainers/attendance', label: 'Trainer attendance', icon: ClipboardCheck },
   { to: '/owner/trainers/performance', label: 'Trainer performance', icon: BarChart3 },
   { to: '/owner/reports/members', label: 'Reports', icon: BarChart3 },
+  { to: '/owner/alerts/send', label: 'Send alert', icon: Bell },
+  { to: '/owner/alerts/sent', label: 'Sent alerts', icon: MessageSquare },
   { to: '/owner/settings', label: 'Settings', icon: Settings },
 ];
 

@@ -13,7 +13,7 @@ import Modal from '../../components/common/Modal';
 import AuthImage from '../../components/common/AuthImage';
 import ImageLightbox from '../../components/common/ImageLightbox';
 import { statusBadge } from '../../components/common/Badge';
-import SendReminderButton from '../../components/members/SendReminderButton';
+import MemberRowActions from '../../components/members/MemberRowActions';
 import MobileCard, { MobileCardActions, MobileCardHeader, MobileCardMeta } from '../../components/mobile/MobileCard';
 import { formatDate, initials, cn } from '../../utils/format';
 import { trainerOptionLabel } from '../../utils/batches';
@@ -38,6 +38,7 @@ export default function OwnerMembers() {
   const [assigning, setAssigning] = useState(null);
   const [assignedTrainerId, setAssignedTrainerId] = useState('');
   const [lightbox, setLightbox] = useState(null);
+  const [kpi, setKpi] = useState({ activeMembers: 0, expiringSoon: 0, expired: 0 });
   const [filters, setFilters] = useState({
     search: '',
     createdByTrainerId: '',
@@ -57,6 +58,13 @@ export default function OwnerMembers() {
 
   useEffect(() => {
     api.get('/trainers', { params: { limit: 100 } }).then(({ data }) => setTrainers(data.items || []));
+    api.get('/reports/dashboard').then(({ data }) => {
+      setKpi({
+        activeMembers: data?.stats?.activeMembers || 0,
+        expiringSoon: data?.stats?.expiringSoon || 0,
+        expired: data?.stats?.expired || 0,
+      });
+    }).catch(() => {});
   }, [selectedBranch]);
 
   const params = useMemo(() => {
@@ -71,13 +79,17 @@ export default function OwnerMembers() {
     return p;
   }, [page, search, filters, selectedBranch]);
 
+  const reloadMembers = async () => {
+    const { data } = await api.get('/members', { params });
+    setRows(data.items || []);
+    setPagination(data.pagination);
+  };
+
   useEffect(() => {
     const load = async () => {
       setLoading(true);
       try {
-        const { data } = await api.get('/members', { params });
-        setRows(data.items || []);
-        setPagination(data.pagination);
+        await reloadMembers();
       } finally {
         setLoading(false);
       }
@@ -88,6 +100,11 @@ export default function OwnerMembers() {
     return () => window.removeEventListener('app:refresh', onRefresh);
   }, [params]);
 
+  const openAssign = (member) => {
+    setAssigning(member);
+    setAssignedTrainerId(member.assignedTrainerId?._id || '');
+  };
+
   return (
     <div>
       <PageHeader
@@ -96,12 +113,43 @@ export default function OwnerMembers() {
         actions={
           <Link
             to="/owner/admissions/new"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-400"
           >
             New admission
           </Link>
         }
       />
+
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <Link
+          to="/owner/members/active"
+          className="rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] px-4 py-4 transition hover:border-brand-400/40"
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            Active
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">{kpi.activeMembers}</p>
+        </Link>
+        <Link
+          to="/owner/members/expiring"
+          className="rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] px-4 py-4 transition hover:border-amber-400/40"
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            Ending soon
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-amber-600 dark:text-amber-300">{kpi.expiringSoon}</p>
+        </Link>
+        <Link
+          to="/owner/members/expired"
+          className="rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] px-4 py-4 transition hover:border-rose-400/40"
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            Expired
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-rose-600 dark:text-rose-300">{kpi.expired}</p>
+        </Link>
+      </div>
+
       <FilterBar>
         <FilterField label="Search">
           <input value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder="Name, phone, ID" />
@@ -194,34 +242,12 @@ export default function OwnerMembers() {
                   ]}
                 />
                 <MobileCardActions>
-                  <SendReminderButton member={r} />
-                  <button
-                    type="button"
-                    className="min-h-10 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-brand-700"
-                    onClick={() => {
-                      setAssigning(r);
-                      setAssignedTrainerId(r.assignedTrainerId?._id || '');
-                    }}
-                  >
-                    Assign
-                  </button>
-                  <button
-                    type="button"
-                    className="min-h-10 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600"
-                    onClick={async () => {
-                      const nextStatus = r.status === 'inactive' ? 'active' : 'inactive';
-                      try {
-                        await api.put(`/members/${r._id}`, { status: nextStatus });
-                        toast.push(nextStatus === 'inactive' ? 'Member set inactive. Reminders stopped.' : 'Member activated');
-                        const { data } = await api.get('/members', { params });
-                        setRows(data.items || []);
-                      } catch (error) {
-                        toast.push(error.response?.data?.message || 'Could not update status', 'error');
-                      }
-                    }}
-                  >
-                    {r.status === 'inactive' ? 'Activate' : 'Deactivate'}
-                  </button>
+                  <MemberRowActions
+                    member={r}
+                    compact
+                    onAssign={openAssign}
+                    onChanged={reloadMembers}
+                  />
                 </MobileCardActions>
               </MobileCard>
             )}
@@ -270,43 +296,20 @@ export default function OwnerMembers() {
                 key: 'actions',
                 header: 'Actions',
                 render: (r) => (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <SendReminderButton member={r} />
-                    <button
-                      type="button"
-                      className="text-sm text-brand-700"
-                      onClick={() => {
-                        setAssigning(r);
-                        setAssignedTrainerId(r.assignedTrainerId?._id || '');
-                      }}
-                    >
-                      Assign
-                    </button>
-                    <button
-                      type="button"
-                      className="text-sm text-slate-600"
-                      onClick={async () => {
-                        const nextStatus = r.status === 'inactive' ? 'active' : 'inactive';
-                        try {
-                          await api.put(`/members/${r._id}`, { status: nextStatus });
-                          toast.push(nextStatus === 'inactive' ? 'Member set inactive. Reminders stopped.' : 'Member activated');
-                          const { data } = await api.get('/members', { params });
-                          setRows(data.items || []);
-                        } catch (error) {
-                          toast.push(error.response?.data?.message || 'Could not update status', 'error');
-                        }
-                      }}
-                    >
-                      {r.status === 'inactive' ? 'Activate' : 'Deactivate'}
-                    </button>
-                  </div>
+                  <MemberRowActions
+                    member={r}
+                    onAssign={openAssign}
+                    onChanged={reloadMembers}
+                  />
                 ),
               },
             ]}
           />
           <Pagination pagination={pagination} onPage={setPage} />
           <Modal open={!!assigning} title="Assign trainer" onClose={() => setAssigning(null)}>
-            <p className="mb-3 text-sm text-slate-600">{assigning?.name} · {assigning?.branchId?.name}</p>
+            <p className="mb-3 text-sm text-[var(--text-primary)]">
+              {assigning?.name} · {assigning?.branchId?.name}
+            </p>
             <select className="w-full" value={assignedTrainerId} onChange={(e) => setAssignedTrainerId(e.target.value)}>
               <option value="">Select trainer in this branch</option>
               {trainers
@@ -315,20 +318,19 @@ export default function OwnerMembers() {
             </select>
             <button
               type="button"
-              className="mt-4 min-h-11 w-full rounded-xl bg-slate-900 py-2.5 text-sm font-medium text-white"
+              className="mt-4 min-h-11 w-full rounded-xl bg-brand-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-400"
               onClick={async () => {
                 try {
                   await api.patch(`/members/${assigning._id}/assign-trainer`, { assignedTrainerId });
                   toast.push('Trainer assigned');
                   setAssigning(null);
-                  const { data } = await api.get('/members', { params });
-                  setRows(data.items || []);
+                  await reloadMembers();
                 } catch (error) {
                   toast.push(error.response?.data?.message || 'Could not assign', 'error');
                 }
               }}
             >
-              Save
+              Save assignment
             </button>
           </Modal>
           <ImageLightbox

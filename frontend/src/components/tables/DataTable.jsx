@@ -9,7 +9,7 @@ export default function DataTable({
 }) {
   if (!rows?.length) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500">
+      <div className="rounded-2xl border border-dashed border-[var(--surface-border)] bg-[var(--surface-card)] px-6 py-12 text-center text-sm text-[var(--text-muted)]">
         {empty}
       </div>
     );

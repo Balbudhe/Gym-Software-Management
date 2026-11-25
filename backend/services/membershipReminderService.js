@@ -7,6 +7,7 @@ const {
   buildReminderContent,
   wrapHtml,
 } = require('./membershipReminderMessages');
+const { getPrisma } = require('../config/prisma');
 
 const kindForOffset = Object.fromEntries(
   Object.entries(REMINDER_KINDS).map(([kind, offset]) => [String(offset), kind])
@@ -30,6 +31,7 @@ const sendMembershipReminder = async ({
   force = false,
   source = 'auto',
   triggeredByUserId = null,
+  prisma: prismaClient = null,
 }) => {
   if (!member) {
     const error = new Error('Member not found');
@@ -119,18 +121,24 @@ const sendMembershipReminder = async ({
     throw error;
   }
 
-  member.reminderLog = member.reminderLog || [];
-  member.reminderLog.push({
+  const entry = {
     kind,
     expiryKey: key,
-    sentAt: new Date(),
+    sentAt: new Date().toISOString(),
     emailSent,
     smsSent,
     whatsappSent: false,
     source,
-    triggeredByUserId: triggeredByUserId || undefined,
+    triggeredByUserId: triggeredByUserId || null,
+  };
+  const reminderLog = [...(Array.isArray(member.reminderLog) ? member.reminderLog : []), entry];
+  const prisma = prismaClient || getPrisma();
+  const memberId = member.id || member._id;
+  await prisma.member.update({
+    where: { id: String(memberId) },
+    data: { reminderLog },
   });
-  await member.save();
+  member.reminderLog = reminderLog;
 
   const hints = [];
   if (emailSent) hints.push('Check the member inbox and Spam/Promotions folders');

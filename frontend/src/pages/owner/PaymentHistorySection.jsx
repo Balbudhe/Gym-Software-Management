@@ -49,16 +49,18 @@ const formatChartDay = (value) => {
 
 function TotalsCard({ label, hint, cash, online, total, method }) {
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{formatMoney(total)}</p>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+    <div className="rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-muted)] p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        {formatMoney(total)}
+      </p>
+      {hint ? <p className="mt-1 text-xs text-[var(--text-muted)]">{hint}</p> : null}
       {method === 'all' ? (
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-[var(--text-muted)]">
           Cash {formatMoney(cash)} · Online {formatMoney(online)}
         </p>
       ) : (
-        <p className="mt-2 text-xs capitalize text-slate-500">{method} only</p>
+        <p className="mt-2 text-xs capitalize text-[var(--text-muted)]">{method} only</p>
       )}
     </div>
   );
@@ -124,15 +126,15 @@ export default function PaymentHistorySection() {
   const activeDays = daily.filter((row) => Number(row.count) > 0);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <section className="overflow-hidden rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--surface-border)] px-5 py-4">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Fees collected</h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Fees collected</h2>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
             Today’s collection, month growth, and every cash or online payment. Owner only.
           </p>
         </div>
-        <Link to="/owner/payments" className="text-sm font-medium text-brand-700">
+        <Link to="/owner/payments" className="text-sm font-medium text-brand-600 dark:text-brand-400">
           View all
         </Link>
       </div>

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const { getPrisma } = require('../config/prisma');
 
 const branchScope = async (req, res, next) => {
   try {
@@ -18,17 +18,16 @@ const branchScope = async (req, res, next) => {
       return next();
     }
 
-    if (!mongoose.Types.ObjectId.isValid(selected)) {
-      return res.status(400).json({ message: 'Invalid branch id' });
-    }
-
-    const branch = await req.models.Branch.findById(selected);
+    const prisma = req.prisma || getPrisma();
+    const branch = await prisma.branch.findFirst({
+      where: { id: String(selected), gymId: req.user.gymId },
+    });
     if (!branch) {
       return res.status(400).json({ message: 'Branch does not belong to this gym' });
     }
 
-    req.branchId = branch._id;
-    req.branchFilter = { branchId: branch._id };
+    req.branchId = branch.id;
+    req.branchFilter = { branchId: branch.id };
     next();
   } catch (error) {
     next(error);

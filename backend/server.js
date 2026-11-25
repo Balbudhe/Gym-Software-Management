@@ -1,8 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const { connectPlatform } = require('./config/platformDatabase');
-const { closeAllGymConnections } = require('./config/databaseManager');
+const { connectDb, disconnectDb } = require('./config/prisma');
 const { ensureDir, uploadRoot } = require('./config/cloudStorage');
 const { startMembershipReminderJob } = require('./jobs/membershipReminders');
 const { startAttendanceFinalizerJob } = require('./jobs/attendanceFinalizer');
@@ -34,6 +33,7 @@ app.use('/api/trainer-attendance', require('./routes/attendanceRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/settings', require('./routes/settingsRoutes'));
 app.use('/api/files', require('./routes/fileRoutes'));
+app.use('/api/alerts', require('./routes/alertRoutes'));
 
 app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 
@@ -50,7 +50,7 @@ const PORT = process.env.PORT || 5000;
 
 const start = async () => {
   ensureDir(uploadRoot());
-  await connectPlatform();
+  await connectDb();
   app.listen(PORT, () => {
     console.log(`Gym SaaS API running on port ${PORT}`);
     startMembershipReminderJob();
@@ -64,6 +64,6 @@ start().catch((error) => {
 });
 
 process.on('SIGINT', async () => {
-  await closeAllGymConnections();
+  await disconnectDb();
   process.exit(0);
 });

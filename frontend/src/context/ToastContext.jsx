@@ -23,8 +23,8 @@ export const ToastProvider = ({ children }) => {
             key={toast.id}
             className={`pointer-events-auto w-full max-w-md rounded-2xl border px-4 py-3 text-sm leading-5 shadow-lg lg:max-w-none lg:rounded-lg ${
               toast.type === 'error'
-                ? 'border-red-200 bg-red-50 text-red-800'
-                : 'border-emerald-200 bg-white text-slate-800'
+                ? 'border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300'
+                : 'border-emerald-500/30 bg-[var(--surface-card)] text-[var(--text-primary)]'
             }`}
           >
             {toast.message}

@@ -10,18 +10,18 @@ export default function FilterBar({ children, title = 'Filters' }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="mb-2 flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-sm lg:hidden"
+        className="mb-2 flex w-full items-center justify-between rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] px-4 py-3 text-sm font-medium text-[var(--text-primary)] shadow-sm lg:hidden"
       >
         <span className="inline-flex items-center gap-2">
-          <SlidersHorizontal size={16} className="text-slate-500" />
+          <SlidersHorizontal size={16} className="text-[var(--text-muted)]" />
           {title}
         </span>
-        <ChevronDown size={16} className={cn('text-slate-400 transition', open && 'rotate-180')} />
+        <ChevronDown size={16} className={cn('text-[var(--text-muted)] transition', open && 'rotate-180')} />
       </button>
 
       <div
         className={cn(
-          'gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5',
+          'gap-3 rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-4 shadow-sm md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5',
           open ? 'grid' : 'hidden lg:grid'
         )}
       >
@@ -33,7 +33,7 @@ export default function FilterBar({ children, title = 'Filters' }) {
 
 export function FilterField({ label, children }) {
   return (
-    <label className="block text-xs font-medium text-slate-500">
+    <label className="block text-xs font-medium text-[var(--text-muted)]">
       {label}
       <div className="mt-1.5">{children}</div>
     </label>

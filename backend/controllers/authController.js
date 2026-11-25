@@ -1,21 +1,15 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
-const { URL } = require('url');
 const asyncHandler = require('../utils/asyncHandler');
 const { uniqueSlug } = require('../utils/slug');
-const { withDatabase } = require('../utils/mongoUri');
-const { encrypt } = require('../services/encryptionService');
 const { sendPasswordResetEmail } = require('../services/emailService');
 const { attendanceDateKey } = require('../services/attendanceService');
-const { testConnectionUri, createAndCacheGymConnection, getGymConnection } = require('../config/databaseManager');
-const { registerGymModels } = require('../models/gym');
-const Gym = require('../models/platform/Gym');
-const GymDatabaseConnection = require('../models/platform/GymDatabaseConnection');
+const { getPrisma } = require('../config/prisma');
 
 const signToken = (user, gymId) =>
   jwt.sign(
     {
-      userId: String(user._id),
+      userId: String(user.id || user._id),
       gymId: String(gymId),
       role: user.role,
       branchId: user.branchId ? String(user.branchId) : null,
@@ -26,39 +20,21 @@ const signToken = (user, gymId) =>
   );
 
 const publicUser = (user, gym, extra = {}) => ({
-  id: user._id,
+  id: user.id || user._id,
   name: user.name,
   email: user.email,
   role: user.role,
   branchId: user.branchId || null,
   trainerId: user.trainerId || null,
-  gymId: gym._id,
+  gymId: gym.id || gym._id,
   gymName: gym.name,
   gymSlug: gym.slug,
   paymentsEnabled: Boolean(gym.paymentsEnabled),
   ...extra,
 });
 
-const parseDatabaseName = (uri, fallback) => {
-  try {
-    const parsed = new URL(uri.replace('mongodb+srv://', 'https://').replace('mongodb://', 'http://'));
-    const name = parsed.pathname.replace(/^\//, '').split('?')[0];
-    return name || fallback;
-  } catch {
-    return fallback;
-  }
-};
-
-const buildTenantUri = (slug) => {
-  const base =
-    process.env.MONGODB_TENANT_BASE_URI ||
-    process.env.MONGO_URI ||
-    'mongodb://127.0.0.1:27017';
-  return withDatabase(base, `gym_${slug}`);
-};
-
 exports.signup = asyncHandler(async (req, res) => {
-  const { name, ownerName, email, phone, password, mongoUri } = req.body;
+  const { name, ownerName, email, phone, password } = req.body;
   if (!name || !ownerName || !email || !password) {
     return res.status(400).json({ message: 'Gym name, owner name, email and password are required' });
   }
@@ -66,88 +42,106 @@ exports.signup = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Password must be at least 8 characters' });
   }
 
-  const GymModel = Gym();
-  const ConnectionModel = GymDatabaseConnection();
+  const prisma = getPrisma();
+  const normalizedEmail = String(email).toLowerCase();
 
-  const existing = await GymModel.findOne({ email: String(email).toLowerCase() });
+  const existing = await prisma.gym.findUnique({ where: { email: normalizedEmail } });
   if (existing) {
     return res.status(409).json({ message: 'A gym with this email already exists' });
   }
 
-  const slug = await uniqueSlug(name, async (candidate) => GymModel.exists({ slug: candidate }));
-  const databaseName = mongoUri ? parseDatabaseName(mongoUri, `gym_${slug}`) : `gym_${slug}`;
-  const connectionString = mongoUri || buildTenantUri(slug);
-
-  if (!/^mongodb(\+srv)?:\/\//.test(connectionString)) {
-    return res.status(400).json({ message: 'MongoDB URL must start with mongodb:// or mongodb+srv://' });
-  }
-
-  try {
-    await testConnectionUri(connectionString);
-  } catch (error) {
-    return res.status(400).json({ message: 'Could not connect to the provided MongoDB URL' });
-  }
-
-  const encryptedConnectionString = encrypt(connectionString);
-
-  const gym = await GymModel.create({
-    name,
-    slug,
-    ownerName,
-    email: String(email).toLowerCase(),
-    phone,
-    status: 'active',
-  });
-
-  const connectionRecord = await ConnectionModel.create({
-    gymId: gym._id,
-    encryptedConnectionString,
-    databaseName,
-    status: 'active',
-  });
-
-  gym.databaseConnectionId = connectionRecord._id;
-  await gym.save();
-
-  const connection = await createAndCacheGymConnection(gym._id, connectionString);
-  const models = registerGymModels(connection);
-
-  const mainBranch = await models.Branch.create({
-    name: 'Main Branch',
-    branchCode: 'BR001',
-    status: 'active',
+  const slug = await uniqueSlug(name, async (candidate) => {
+    const hit = await prisma.gym.findUnique({ where: { slug: candidate } });
+    return Boolean(hit);
   });
 
   const hashed = await bcrypt.hash(password, 10);
-  const owner = await models.User.create({
-    name: ownerName,
-    email: String(email).toLowerCase(),
-    password: hashed,
-    role: 'OWNER',
-    branchId: null,
-    trainerId: null,
-    isActive: true,
+
+  const result = await prisma.$transaction(async (tx) => {
+    const gym = await tx.gym.create({
+      data: {
+        name,
+        slug,
+        ownerName,
+        email: normalizedEmail,
+        phone: phone || null,
+        status: 'active',
+      },
+    });
+
+    const mainBranch = await tx.branch.create({
+      data: {
+        gymId: gym.id,
+        name: 'Main Branch',
+        branchCode: 'BR001',
+        status: 'active',
+      },
+    });
+
+    const owner = await tx.user.create({
+      data: {
+        gymId: gym.id,
+        name: ownerName,
+        email: normalizedEmail,
+        password: hashed,
+        role: 'OWNER',
+        branchId: null,
+        trainerId: null,
+        isActive: true,
+      },
+    });
+
+    await tx.membershipPlan.createMany({
+      data: [
+        {
+          gymId: gym.id,
+          name: 'Monthly',
+          durationValue: 1,
+          durationUnit: 'month',
+          price: 1500,
+          description: '1 month access',
+          status: 'active',
+        },
+        {
+          gymId: gym.id,
+          name: 'Quarterly',
+          durationValue: 3,
+          durationUnit: 'month',
+          price: 4000,
+          description: '3 months access',
+          status: 'active',
+        },
+        {
+          gymId: gym.id,
+          name: 'Yearly',
+          durationValue: 1,
+          durationUnit: 'year',
+          price: 14000,
+          description: '12 months access',
+          status: 'active',
+        },
+      ],
+    });
+
+    await tx.auditLog.create({
+      data: {
+        gymId: gym.id,
+        actorUserId: owner.id,
+        actorRole: 'OWNER',
+        action: 'GYM_SIGNUP',
+        entity: 'Gym',
+        entityId: gym.id,
+        meta: { branchId: mainBranch.id },
+      },
+    });
+
+    return { gym, owner, mainBranch };
   });
 
-  await models.MembershipPlan.create([
-    { name: 'Monthly', durationValue: 1, durationUnit: 'month', price: 1500, description: '1 month access', status: 'active' },
-    { name: 'Quarterly', durationValue: 3, durationUnit: 'month', price: 4000, description: '3 months access', status: 'active' },
-    { name: 'Yearly', durationValue: 1, durationUnit: 'year', price: 14000, description: '12 months access', status: 'active' },
-  ]);
-
-  await models.AuditLog.create({
-    actorUserId: owner._id,
-    actorRole: 'OWNER',
-    action: 'GYM_SIGNUP',
-    entity: 'Gym',
-    entityId: gym._id,
-    meta: { branchId: mainBranch._id },
-  });
-
-  const token = signToken(owner, gym._id);
+  const token = signToken(result.owner, result.gym.id);
   res.status(201).json({
     token,
-    user: publicUser(owner, gym, { defaultBranchId: mainBranch._id }),
+    user: publicUser(result.owner, result.gym, { defaultBranchId: result.mainBranch.id }),
   });
 });
 
@@ -155,38 +149,25 @@ const findAccountByEmail = async (email) => {
   const normalizedEmail = String(email || '').toLowerCase().trim();
   if (!normalizedEmail) return null;
 
-  const GymModel = Gym();
-  const tried = new Set();
+  const prisma = getPrisma();
 
-  const tryGym = async (gym) => {
-    if (!gym || gym.status !== 'active') return null;
-    const key = String(gym._id);
-    if (tried.has(key)) return null;
-    tried.add(key);
-
-    try {
-      const connection = await getGymConnection(gym._id);
-      const models = registerGymModels(connection);
-      const user = await models.User.findOne({ email: normalizedEmail }).select('+password');
-      if (!user) return null;
-      return { gym, user, models };
-    } catch {
-      return null;
-    }
-  };
-
-  // Owners usually match the gym's platform email — check that first.
-  const ownerGym = await GymModel.findOne({ email: normalizedEmail, status: 'active' });
-  const ownerHit = await tryGym(ownerGym);
-  if (ownerHit) return ownerHit;
-
-  const gyms = await GymModel.find({ status: 'active' }).select('_id name slug status email');
-  for (const gym of gyms) {
-    const hit = await tryGym(gym);
-    if (hit) return hit;
+  const ownerGym = await prisma.gym.findFirst({
+    where: { email: normalizedEmail, status: 'active' },
+  });
+  if (ownerGym) {
+    const user = await prisma.user.findFirst({
+      where: { gymId: ownerGym.id, email: normalizedEmail, isActive: true },
+    });
+    if (user) return { gym: ownerGym, user };
   }
 
-  return null;
+  const users = await prisma.user.findMany({
+    where: { email: normalizedEmail, isActive: true },
+    include: { gym: true },
+  });
+  const hit = users.find((u) => u.gym?.status === 'active');
+  if (!hit) return null;
+  return { gym: hit.gym, user: hit };
 };
 
 exports.login = asyncHandler(async (req, res) => {
@@ -200,22 +181,27 @@ exports.login = asyncHandler(async (req, res) => {
     return res.status(401).json({ message: 'Invalid email or password' });
   }
 
-  const { gym, user, models } = account;
+  const { gym, user } = account;
   const ok = await bcrypt.compare(password, user.password);
   if (!ok) {
     return res.status(401).json({ message: 'Invalid email or password' });
   }
 
-  user.lastLogin = new Date();
-  await user.save();
+  const prisma = getPrisma();
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { lastLogin: new Date() },
+  });
 
   let branchName = null;
   if (user.branchId) {
-    const branch = await models.Branch.findById(user.branchId);
+    const branch = await prisma.branch.findFirst({
+      where: { id: user.branchId, gymId: gym.id },
+    });
     branchName = branch?.name || null;
   }
 
-  const token = signToken(user, gym._id);
+  const token = signToken(user, gym.id);
   res.json({
     token,
     user: publicUser(user, gym, { branchName }),
@@ -224,11 +210,14 @@ exports.login = asyncHandler(async (req, res) => {
 
 exports.logout = asyncHandler(async (req, res) => {
   if (req.user.role === 'TRAINER' && req.user.trainerId) {
-    const openShift = await req.models.TrainerAttendance.findOne({
-      trainerId: req.user.trainerId,
-      date: attendanceDateKey(),
-      checkInTime: { $ne: null },
-      checkOutTime: null,
+    const openShift = await req.prisma.trainerAttendance.findFirst({
+      where: {
+        gymId: req.user.gymId,
+        trainerId: req.user.trainerId,
+        date: attendanceDateKey(),
+        checkInTime: { not: null },
+        checkOutTime: null,
+      },
     });
     if (openShift) {
       return res.status(409).json({
@@ -241,12 +230,16 @@ exports.logout = asyncHandler(async (req, res) => {
 });
 
 exports.me = asyncHandler(async (req, res) => {
-  const user = await req.models.User.findById(req.user.userId);
+  const user = await req.prisma.user.findFirst({
+    where: { id: req.user.userId, gymId: req.user.gymId },
+  });
   if (!user) return res.status(404).json({ message: 'User not found' });
 
   let branchName = null;
   if (user.branchId) {
-    const branch = await req.models.Branch.findById(user.branchId);
+    const branch = await req.prisma.branch.findFirst({
+      where: { id: user.branchId, gymId: req.user.gymId },
+    });
     branchName = branch?.name || null;
   }
 
@@ -259,12 +252,18 @@ exports.changePassword = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Current password and a new password (8+ characters) are required' });
   }
 
-  const user = await req.models.User.findById(req.user.userId).select('+password');
+  const user = await req.prisma.user.findFirst({
+    where: { id: req.user.userId, gymId: req.user.gymId },
+  });
+  if (!user) return res.status(404).json({ message: 'User not found' });
+
   const ok = await bcrypt.compare(currentPassword, user.password);
   if (!ok) return res.status(400).json({ message: 'Current password is incorrect' });
 
-  user.password = await bcrypt.hash(newPassword, 10);
-  await user.save();
+  await req.prisma.user.update({
+    where: { id: user.id },
+    data: { password: await bcrypt.hash(newPassword, 10) },
+  });
   res.json({ message: 'Password updated' });
 });
 
@@ -278,21 +277,17 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
     'If an account exists for that email, a password reset link has been sent.';
 
   const account = await findAccountByEmail(email);
-  if (!account) {
+  if (!account || !account.user?.isActive) {
     return res.json({ message: genericMessage });
   }
 
   const { gym, user } = account;
 
-  if (!user || !user.isActive) {
-    return res.json({ message: genericMessage });
-  }
-
   const resetToken = jwt.sign(
     {
       purpose: 'password_reset',
-      userId: String(user._id),
-      gymId: String(gym._id),
+      userId: String(user.id),
+      gymId: String(gym.id),
       email: user.email,
     },
     process.env.JWT_SECRET,
@@ -331,15 +326,15 @@ exports.resetPassword = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Reset link is invalid or has expired' });
   }
 
-  const GymModel = Gym();
-  const gym = await GymModel.findById(payload.gymId);
+  const prisma = getPrisma();
+  const gym = await prisma.gym.findUnique({ where: { id: payload.gymId } });
   if (!gym || gym.status !== 'active') {
     return res.status(400).json({ message: 'Reset link is invalid or has expired' });
   }
 
-  const connection = await getGymConnection(gym._id);
-  const models = registerGymModels(connection);
-  const user = await models.User.findById(payload.userId).select('+password');
+  const user = await prisma.user.findFirst({
+    where: { id: payload.userId, gymId: gym.id },
+  });
   if (!user || !user.isActive) {
     return res.status(400).json({ message: 'Reset link is invalid or has expired' });
   }
@@ -348,15 +343,20 @@ exports.resetPassword = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Reset link is invalid or has expired' });
   }
 
-  user.password = await bcrypt.hash(newPassword, 10);
-  await user.save();
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { password: await bcrypt.hash(newPassword, 10) },
+  });
 
-  await models.AuditLog.create({
-    actorUserId: user._id,
-    actorRole: user.role,
-    action: 'PASSWORD_RESET',
-    entity: 'User',
-    entityId: user._id,
+  await prisma.auditLog.create({
+    data: {
+      gymId: gym.id,
+      actorUserId: user.id,
+      actorRole: user.role,
+      action: 'PASSWORD_RESET',
+      entity: 'User',
+      entityId: user.id,
+    },
   });
 
   res.json({ message: 'Password updated successfully. You can sign in now.' });
