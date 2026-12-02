@@ -2,7 +2,7 @@
   "name": "gym-saas-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Gym Management SaaS API — PostgreSQL / Prisma",
+  "description": "Gym Management SaaS API — MongoDB / Prisma",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -130,10 +130,10 @@ const buildMemberQuery = (req) => {
     const emailTerm = term.toLowerCase();
     const phoneDigits = toLocalMobile(term);
     const or = [
-      { name: { contains: term, mode: 'insensitive' } },
-      { email: { contains: emailTerm, mode: 'insensitive' } },
-      { memberCode: { contains: term, mode: 'insensitive' } },
-      { phone: { contains: term, mode: 'insensitive' } },
+      { name: { contains: term } },
+      { email: { contains: emailTerm } },
+      { memberCode: { contains: term } },
+      { phone: { contains: term } },
     ];
 
     // Match mobiles even when stored with +91 / spaces / dashes.
@@ -149,7 +149,7 @@ const buildMemberQuery = (req) => {
     if (nameWords.length > 1) {
       or.push({
         AND: nameWords.map((word) => ({
-          name: { contains: word, mode: 'insensitive' },
+          name: { contains: word },
         })),
       });
     }
@@ -163,7 +163,7 @@ const buildMemberQuery = (req) => {
       and.push({ OR: [{ healthIssue: '' }, { healthIssue: null }] });
     } else {
       and.push({
-        healthIssue: { contains: String(req.query.healthIssue).trim(), mode: 'insensitive' },
+        healthIssue: { contains: String(req.query.healthIssue).trim() },
       });
     }
   }

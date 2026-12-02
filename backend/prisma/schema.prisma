@@ -3,106 +3,38 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
-enum GymStatus {
-  active
-  inactive
-  suspended
-}
-
-enum BranchStatus {
-  active
-  inactive
-}
-
-enum UserRole {
-  OWNER
-  TRAINER
-}
-
-enum TrainerStatus {
-  active
-  inactive
-}
-
-enum MemberStatus {
-  active
-  expired
-  inactive
-}
-
-enum DurationUnit {
-  day
-  days
-  week
-  weeks
-  month
-  months
-  year
-  years
-}
-
-enum PlanStatus {
-  active
-  inactive
-}
-
-enum MembershipStatus {
-  active
-  expired
-  cancelled
-}
-
-enum PaymentMethod {
-  cash
-  online
-}
-
-enum AbsentReason {
-  no_check_in
-  no_check_out
-  short_hours
-}
-
-enum AttendanceStatus {
-  present
-  absent
-  late
-  in_progress
-  holiday
-}
-
 model Gym {
-  id              String    @id @default(cuid())
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
   name            String
-  slug            String    @unique
+  slug            String   @unique
   ownerName       String
-  email           String    @unique
+  email           String   @unique
   phone           String?
-  status          GymStatus @default(active)
-  paymentsEnabled Boolean   @default(false)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  status          String   @default("active")
+  paymentsEnabled Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  branches            Branch[]
-  users               User[]
-  trainers            Trainer[]
-  members             Member[]
-  membershipPlans     MembershipPlan[]
-  memberships         Membership[]
-  membershipPayments  MembershipPayment[]
-  trainerAttendances  TrainerAttendance[]
-  auditLogs           AuditLog[]
-  alertCampaigns      AlertCampaign[]
+  branches           Branch[]
+  users              User[]
+  trainers           Trainer[]
+  members            Member[]
+  membershipPlans    MembershipPlan[]
+  memberships        Membership[]
+  membershipPayments MembershipPayment[]
+  trainerAttendances TrainerAttendance[]
+  auditLogs          AuditLog[]
+  alertCampaigns     AlertCampaign[]
 
   @@map("gyms")
 }
 
 model PlatformAdmin {
-  id        String   @id @default(cuid())
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
   name      String
   email     String   @unique
   password  String
@@ -114,8 +46,8 @@ model PlatformAdmin {
 }
 
 model Branch {
-  id         String       @id @default(cuid())
-  gymId      String
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  gymId      String   @db.ObjectId
   name       String
   branchCode String
   address    String?
@@ -124,11 +56,11 @@ model Branch {
   pincode    String?
   phone      String?
   email      String?
-  status     BranchStatus @default(active)
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  status     String   @default("active")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  gym                Gym                 @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  gym                Gym                 @relation(fields: [gymId], references: [id])
   users              User[]
   trainers           Trainer[]
   members            Member[]
@@ -143,22 +75,22 @@ model Branch {
 }
 
 model User {
-  id        String    @id @default(cuid())
-  gymId     String
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  gymId     String    @db.ObjectId
   name      String
   email     String
   password  String
-  role      UserRole
-  branchId  String?
-  trainerId String?   @unique
+  role      String
+  branchId  String?   @db.ObjectId
+  trainerId String?   @unique @db.ObjectId
   isActive  Boolean   @default(true)
   lastLogin DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  gym      Gym      @relation(fields: [gymId], references: [id], onDelete: Cascade)
-  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  trainer  Trainer? @relation("UserTrainerLink", fields: [trainerId], references: [id], onDelete: SetNull)
+  gym      Gym      @relation(fields: [gymId], references: [id])
+  branch   Branch?  @relation(fields: [branchId], references: [id])
+  trainer  Trainer? @relation("UserTrainerLink", fields: [trainerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   asTrainer Trainer? @relation("TrainerOwnsUser")
 
   recordedPayments MembershipPayment[]
@@ -170,25 +102,25 @@ model User {
 }
 
 model Trainer {
-  id             String        @id @default(cuid())
-  gymId          String
-  userId         String        @unique
-  branchId       String
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  gymId          String   @db.ObjectId
+  userId         String   @unique @db.ObjectId
+  branchId       String   @db.ObjectId
   name           String
   email          String
   phone          String?
   profilePhoto   String?
   specialization String?
   experience     String?
-  joiningDate    DateTime      @default(now())
-  status         TrainerStatus @default(active)
-  batches        Json          @default("[]")
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  joiningDate    DateTime @default(now())
+  status         String   @default("active")
+  batches        Json     @default("[]")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  gym    Gym    @relation(fields: [gymId], references: [id], onDelete: Cascade)
-  user   User   @relation("TrainerOwnsUser", fields: [userId], references: [id], onDelete: Cascade)
-  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  gym    Gym    @relation(fields: [gymId], references: [id])
+  user   User   @relation("TrainerOwnsUser", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  branch Branch @relation(fields: [branchId], references: [id])
   linkedUser User? @relation("UserTrainerLink")
 
   createdMembers     Member[]            @relation("CreatedByTrainer")
@@ -204,40 +136,40 @@ model Trainer {
 }
 
 model Member {
-  id                 String       @id @default(cuid())
-  gymId              String
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  gymId              String    @db.ObjectId
   memberCode         String
-  branchId           String
+  branchId           String    @db.ObjectId
   name               String
   phone              String
   email              String?
   dateOfBirth        DateTime?
-  gender             String       @default("")
+  gender             String    @default("")
   address            String?
   emergencyContact   String?
   profilePhoto       String?
-  createdByTrainerId String?
-  assignedTrainerId  String?
-  membershipId       String?      @unique
+  createdByTrainerId String?   @db.ObjectId
+  assignedTrainerId  String?   @db.ObjectId
+  membershipId       String?   @unique @db.ObjectId
   joiningDate        DateTime
   expiryDate         DateTime
-  status             MemberStatus @default(active)
+  status             String    @default("active")
   height             String?
   weight             String?
   fitnessGoal        String?
   healthIssue        String
   remarks            String?
-  reminderLog        Json         @default("[]")
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  reminderLog        Json      @default("[]")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  gym               Gym          @relation(fields: [gymId], references: [id], onDelete: Cascade)
-  branch            Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  createdByTrainer  Trainer?     @relation("CreatedByTrainer", fields: [createdByTrainerId], references: [id], onDelete: SetNull)
-  assignedTrainer   Trainer?     @relation("AssignedTrainer", fields: [assignedTrainerId], references: [id], onDelete: SetNull)
-  membership        Membership?  @relation("CurrentMembership", fields: [membershipId], references: [id], onDelete: SetNull)
-  memberships       Membership[] @relation("MemberMemberships")
-  payments          MembershipPayment[]
+  gym              Gym         @relation(fields: [gymId], references: [id])
+  branch           Branch      @relation(fields: [branchId], references: [id])
+  createdByTrainer Trainer?    @relation("CreatedByTrainer", fields: [createdByTrainerId], references: [id])
+  assignedTrainer  Trainer?    @relation("AssignedTrainer", fields: [assignedTrainerId], references: [id])
+  membership       Membership? @relation("CurrentMembership", fields: [membershipId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  memberships      Membership[] @relation("MemberMemberships")
+  payments         MembershipPayment[]
 
   @@unique([gymId, memberCode])
   @@index([gymId])
@@ -249,44 +181,44 @@ model Member {
 }
 
 model MembershipPlan {
-  id            String       @id @default(cuid())
-  gymId         String
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  gymId         String   @db.ObjectId
   name          String
   durationValue Int
-  durationUnit  DurationUnit @default(month)
+  durationUnit  String   @default("month")
   price         Float
   description   String?
-  status        PlanStatus   @default(active)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  gym          Gym          @relation(fields: [gymId], references: [id], onDelete: Cascade)
-  memberships  Membership[]
+  gym         Gym          @relation(fields: [gymId], references: [id])
+  memberships Membership[]
 
   @@index([gymId])
   @@map("membership_plans")
 }
 
 model Membership {
-  id                 String           @id @default(cuid())
-  gymId              String
-  memberId           String
-  branchId           String
-  membershipPlanId   String
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  gymId              String   @db.ObjectId
+  memberId           String   @db.ObjectId
+  branchId           String   @db.ObjectId
+  membershipPlanId   String   @db.ObjectId
   startDate          DateTime
   expiryDate         DateTime
-  status             MembershipStatus @default(active)
-  createdByTrainerId String?
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  status             String   @default("active")
+  createdByTrainerId String?  @db.ObjectId
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  gym               Gym            @relation(fields: [gymId], references: [id], onDelete: Cascade)
-  member            Member         @relation("MemberMemberships", fields: [memberId], references: [id], onDelete: Cascade)
-  branch            Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  membershipPlan    MembershipPlan @relation(fields: [membershipPlanId], references: [id], onDelete: Restrict)
-  createdByTrainer  Trainer?       @relation(fields: [createdByTrainerId], references: [id], onDelete: SetNull)
-  currentOf         Member?        @relation("CurrentMembership")
-  payments          MembershipPayment[]
+  gym              Gym            @relation(fields: [gymId], references: [id])
+  member           Member         @relation("MemberMemberships", fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  branch           Branch         @relation(fields: [branchId], references: [id])
+  membershipPlan   MembershipPlan @relation(fields: [membershipPlanId], references: [id])
+  createdByTrainer Trainer?       @relation(fields: [createdByTrainerId], references: [id])
+  currentOf        Member?        @relation("CurrentMembership")
+  payments         MembershipPayment[]
 
   @@index([gymId])
   @@index([memberId])
@@ -296,28 +228,28 @@ model Membership {
 }
 
 model MembershipPayment {
-  id                 String        @id @default(cuid())
-  gymId              String
-  memberId           String
-  membershipId       String?
-  branchId           String
-  method             PaymentMethod
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  gymId              String   @db.ObjectId
+  memberId           String   @db.ObjectId
+  membershipId       String?  @db.ObjectId
+  branchId           String   @db.ObjectId
+  method             String
   amount             Float
-  reference          String        @default("")
-  notes              String        @default("")
-  paidAt             DateTime      @default(now())
-  recordedByUserId   String?
-  recordedByRole     UserRole      @default(OWNER)
-  createdByTrainerId String?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  reference          String   @default("")
+  notes              String   @default("")
+  paidAt             DateTime @default(now())
+  recordedByUserId   String?  @db.ObjectId
+  recordedByRole     String   @default("OWNER")
+  createdByTrainerId String?  @db.ObjectId
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  gym              Gym         @relation(fields: [gymId], references: [id], onDelete: Cascade)
-  member           Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  membership       Membership? @relation(fields: [membershipId], references: [id], onDelete: SetNull)
-  branch           Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  recordedByUser   User?       @relation(fields: [recordedByUserId], references: [id], onDelete: SetNull)
-  createdByTrainer Trainer?    @relation(fields: [createdByTrainerId], references: [id], onDelete: SetNull)
+  gym              Gym         @relation(fields: [gymId], references: [id])
+  member           Member      @relation(fields: [memberId], references: [id])
+  membership       Membership? @relation(fields: [membershipId], references: [id])
+  branch           Branch      @relation(fields: [branchId], references: [id])
+  recordedByUser   User?       @relation(fields: [recordedByUserId], references: [id])
+  createdByTrainer Trainer?    @relation(fields: [createdByTrainerId], references: [id])
 
   @@index([gymId])
   @@index([branchId, paidAt])
@@ -327,10 +259,10 @@ model MembershipPayment {
 }
 
 model TrainerAttendance {
-  id                 String            @id @default(cuid())
-  gymId              String
-  branchId           String
-  trainerId          String
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  gymId              String    @db.ObjectId
+  branchId           String    @db.ObjectId
+  trainerId          String    @db.ObjectId
   date               DateTime
   checkInTime        DateTime?
   checkInPhoto       String?
@@ -340,7 +272,7 @@ model TrainerAttendance {
   checkOutLocation   Json?
   lastKnownLocation  Json?
   lastLocationAt     DateTime?
-  outsideGym         Boolean           @default(false)
+  outsideGym         Boolean   @default(false)
   outsideAlertSentAt DateTime?
   logoutAlertSentAt  DateTime?
   batchName          String?
@@ -348,15 +280,15 @@ model TrainerAttendance {
   batchEndTime       String?
   requiredMinutes    Int?
   workedMinutes      Int?
-  lateCheckIn        Boolean           @default(false)
-  absentReason       AbsentReason?
-  status             AttendanceStatus  @default(present)
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  lateCheckIn        Boolean   @default(false)
+  absentReason       String?
+  status             String    @default("present")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  gym     Gym     @relation(fields: [gymId], references: [id], onDelete: Cascade)
-  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  trainer Trainer @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  gym     Gym     @relation(fields: [gymId], references: [id])
+  branch  Branch  @relation(fields: [branchId], references: [id])
+  trainer Trainer @relation(fields: [trainerId], references: [id])
 
   @@unique([gymId, trainerId, date])
   @@index([gymId])
@@ -365,11 +297,11 @@ model TrainerAttendance {
 }
 
 model AuditLog {
-  id          String   @id @default(cuid())
-  gymId       String
-  actorUserId String?
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  gymId       String   @db.ObjectId
+  actorUserId String?  @db.ObjectId
   actorRole   String?
-  branchId    String?
+  branchId    String?  @db.ObjectId
   action      String
   entity      String
   entityId    String?
@@ -377,9 +309,9 @@ model AuditLog {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  gym       Gym     @relation(fields: [gymId], references: [id], onDelete: Cascade)
-  actorUser User?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
-  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  gym       Gym     @relation(fields: [gymId], references: [id])
+  actorUser User?   @relation(fields: [actorUserId], references: [id])
+  branch    Branch? @relation(fields: [branchId], references: [id])
 
   @@index([gymId])
   @@index([createdAt])
@@ -387,8 +319,8 @@ model AuditLog {
 }
 
 model AlertCampaign {
-  id             String   @id @default(cuid())
-  gymId          String
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  gymId          String   @db.ObjectId
   title          String
   templateKey    String
   audienceKey    String
@@ -403,7 +335,7 @@ model AlertCampaign {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  gym Gym @relation(fields: [gymId], references: [id])
 
   @@index([gymId])
   @@index([createdAt])

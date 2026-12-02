@@ -18,10 +18,10 @@ const trainerQuery = (req) => {
   if (req.query.search) {
     const term = String(req.query.search).trim();
     q.OR = [
-      { name: { contains: term, mode: 'insensitive' } },
-      { email: { contains: term, mode: 'insensitive' } },
-      { phone: { contains: term, mode: 'insensitive' } },
-      { specialization: { contains: term, mode: 'insensitive' } },
+      { name: { contains: term } },
+      { email: { contains: term } },
+      { phone: { contains: term } },
+      { specialization: { contains: term } },
     ];
   }
   return q;
